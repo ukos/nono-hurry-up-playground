@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0f1a">
-<meta name="hu-version" content="v0.1.0">
+<meta name="hu-version" content="v0.1.1">
 <title>HURRY UP!! ― Rush Hour Survival</title>
 <link rel="icon" href="assets/hurry-up-icon-32.png" sizes="32x32">
 <link rel="icon" href="assets/hurry-up-icon-192.png" sizes="192x192">
@@ -569,7 +569,7 @@ function legSub(G, o) {
   const l = o.leg; const W = G.W; const parts = [];
   if (l.mode === 'ride' || l.mode === 'bus') {
     parts.push(ts(l.dep) + '発→' + ts(l.arr) + '着'); parts.push('混雑' + o.crowd + '%');
-    const kn = knownEvents(G).filter(e => lineMatches(e, W.lines[l.line]) && e.kind !== 'crowd');
+    const kn = knownEvents(G).filter(e => lineMatches(e, W.lines[l.line]) && e.kind !== 'crowd' && e.t1 > G.t);
     if (kn.length) parts.push('⚠' + kn.map(e => e.short || e.label).join('・'));
   } else if (l.mode === 'walk') parts.push(l.min + '分' + (l.note ? '（' + l.note + '）' : ''));
   else if (l.mode === 'shuttle') { parts.push('列 約' + l.wait + '分待ち・乗車' + l.sh.baseMin + '分〜'); parts.push(o.jam > 0.3 ? '渋滞の恐れ：高' : '渋滞の恐れあり'); }
@@ -628,7 +628,7 @@ function nodeInfo(G) {
   if (G.night) {
     const m = G.night.margin; lines.push(isFinite(m) ? '自宅までの最終接続まで あと' + m + '分' : '最終接続はもう無い');
   } else {
-    const best = plan(G, G.pos.node, G.t, target(G), {});
+    const best = plan(G, G.pos.node, G.t, target(G), { ctxLine: G.pos.line || '' });
     lines.push('9:00 まで あと' + (9 * 60 - G.t) + '分　電車での最速予測 ' + (isFinite(best.arr) ? ts(best.arr) : '—'));
   }
   return lines.join('\n');
@@ -1262,7 +1262,7 @@ function play(name, o) { if (typeof sfx === 'function' && A.bgmOn) sfx(name, o);
 window.HUAudio = { unlock, setBgm, play, get on() { return A.bgmOn; }, get started() { return !!A.ac; } };
 })();
 </script>
-<script>window.HU_VERSION = "v0.1.0";/* HURRY UP!! UI controller (mobile portrait first). */
+<script>window.HU_VERSION = "v0.1.1";/* HURRY UP!! UI controller (mobile portrait first). */
 (function () {
 'use strict';
 const $ = (id) => document.getElementById(id);
@@ -1398,7 +1398,7 @@ function step() {
 }
 function renderHud() {
   const h = HU.hud(G);
-  $('clock').textContent = G.phase === 'eve' || G.phase === 'eveItems' ? '--:--' : h.time;
+  $('clock').textContent = ['eve', 'eveItems', 'morning'].includes(G.phase) ? '--:--' : h.time;
   $('dayl').innerHTML = (G.night ? '金曜の夜' : h.dayName + '曜日') + '<br>' + (h.weather ? h.weather.icon + ' ' + h.weather.name : '');
   let dl = '', warn = false;
   if (G.night && G.phase !== 'nightIntro') { const m = G.night.margin; dl = isFinite(m) && m >= 0 ? '最終接続まで<br>あと' + m + '分' : '最終接続なし'; warn = !isFinite(m) || m <= 20; }
