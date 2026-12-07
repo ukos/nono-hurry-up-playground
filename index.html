@@ -1,0 +1,1697 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f1a">
+<meta name="hu-version" content="v0.1.0">
+<title>HURRY UP!! ― Rush Hour Survival</title>
+<link rel="icon" href="assets/hurry-up-icon-32.png" sizes="32x32">
+<link rel="icon" href="assets/hurry-up-icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="assets/hurry-up-icon-180.png">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }</script>
+<style>
+:root { --bg:#0b0f1a; --panel:#111829; --line:#26324d; --ink:#e8eefc; --dim:#93a1c2; --amber:#ffb000; --amber2:#ffd27a; --cyan:#7fe3ff; --red:#ff4d6d; --green:#3ddc84; }
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html,body { margin:0; height:100%; background:var(--bg); color:var(--ink); font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; overscroll-behavior:none; }
+body { display:flex; justify-content:center; }
+#app { width:100%; max-width:520px; height:100dvh; position:relative; overflow:hidden; display:flex; flex-direction:column; }
+button { font:inherit; color:inherit; }
+.btn { display:block; width:100%; text-align:left; padding:13px 14px; margin:0 0 6px; border:1px solid var(--line); border-radius:10px; background:#18223a; font-size:16px; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; }
+.btn:active { background:#22305a; }
+.btn.primary { background:linear-gradient(90deg,#3a2a00,#5a4100); border-color:#8a6a10; color:var(--amber2); font-weight:700; }
+.btn.std { border-color:#3c6; }
+.btn[disabled] { opacity:.38; cursor:default; }
+.btn .tag { float:right; margin-left:8px; color:var(--amber2); font-variant-numeric:tabular-nums; font-size:14px; }
+.cap { font-size:12px; color:var(--dim); margin:-3px 2px 9px; line-height:1.35; }
+/* title */
+#title { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; padding:18px; gap:18px; background:#000; z-index:20; }
+#title img { width:100%; border-radius:10px; box-shadow:0 0 40px rgba(255,176,0,.18); }
+/* screens */
+.screen { position:absolute; inset:0; padding:16px 14px calc(16px + env(safe-area-inset-bottom)); overflow-y:auto; background:var(--bg); z-index:15; }
+.screen h2 { font-size:19px; margin:6px 0 12px; }
+.hidden { display:none !important; }
+/* HUD */
+#hud { padding:8px 10px 6px; padding-top:calc(8px + env(safe-area-inset-top)); background:#060912; border-bottom:1px solid var(--line); }
+.hrow { display:flex; align-items:center; gap:8px; }
+#clock { font-family:"DSEG7 Classic","Courier New",ui-monospace,monospace; font-size:30px; font-weight:700; color:var(--amber); text-shadow:0 0 10px rgba(255,176,0,.65); letter-spacing:1px; min-width:96px; font-variant-numeric:tabular-nums; }
+#dayl { font-size:12px; color:var(--dim); line-height:1.3; }
+#deadline { flex:1; text-align:right; font-size:14px; color:var(--cyan); font-weight:700; line-height:1.2; }
+#deadline.warn { color:var(--red); animation:blink 1s infinite; }
+@keyframes blink { 50% { opacity:.45; } }
+.icon { background:none; border:1px solid var(--line); border-radius:8px; width:36px; height:32px; font-size:16px; cursor:pointer; }
+.meters { display:grid; grid-template-columns:1fr 1fr; gap:4px 10px; margin-top:6px; font-size:11px; color:var(--dim); }
+.meter { display:flex; align-items:center; gap:6px; }
+.bar { flex:1; height:8px; background:#1b2338; border-radius:4px; overflow:hidden; }
+.bar > i { display:block; height:100%; border-radius:4px; transition:width .3s; }
+#mapwrap { position:relative; overflow:hidden; height:36vh; min-height:200px; border-bottom:1px solid var(--line); }
+#map { position:absolute; inset:0; overflow:hidden; }
+#map canvas { display:block; width:100% !important; height:100% !important; }
+#mapmsg { position:absolute; left:8px; top:8px; font-size:11px; color:var(--dim); pointer-events:none; }
+#maplegend { position:absolute; right:8px; bottom:6px; font-size:10px; color:var(--dim); pointer-events:none; text-align:right; line-height:1.4; }
+#panel { flex:1; overflow-y:auto; padding:8px 12px calc(12px + env(safe-area-inset-bottom)); }
+#log { font-size:12px; color:var(--dim); margin-bottom:8px; line-height:1.45; }
+#log div.warn { color:#ffb3c0; } #log div.notify { color:#bfe9ff; } #log div.announce { color:#ffe3a3; } #log div.end { color:var(--red); font-weight:700; }
+#ptitle { font-size:18px; font-weight:800; margin:2px 0 4px; }
+#ptext { font-size:13px; color:#cdd6ee; white-space:pre-line; margin-bottom:10px; line-height:1.5; }
+.banner { font-size:42px; font-weight:900; letter-spacing:3px; text-align:center; color:var(--red); text-shadow:0 0 18px rgba(255,60,90,.6); margin:8px 0; }
+.banner.dead { color:#ff9f1c; }
+.ride { font-size:14px; line-height:1.6; margin-bottom:10px; }
+.ride b { color:var(--amber2); }
+.crowd { display:flex; gap:3px; margin:4px 0 10px; }
+.crowd span { flex:1; height:10px; border-radius:2px; background:#1b2338; }
+/* result cards */
+.card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:10px; }
+.big { font-size:30px; font-weight:900; }
+.judge-ontime { color:var(--green); } .judge-slide { color:var(--amber); } .judge-late { color:var(--red); } .judge-absent { color:#999; }
+table.wk { width:100%; border-collapse:collapse; font-size:13px; }
+table.wk td, table.wk th { padding:5px 4px; border-bottom:1px solid var(--line); text-align:left; }
+table.wk td.num, table.wk th.num { text-align:right; font-variant-numeric:tabular-nums; }
+.rank { font-size:64px; font-weight:900; color:var(--amber); text-align:center; text-shadow:0 0 20px rgba(255,176,0,.5); line-height:1; }
+.hitokoto { font-size:17px; font-weight:800; color:var(--amber2); text-align:center; padding:6px 0; }
+.pass { border-radius:12px; padding:14px; background:linear-gradient(135deg,#dff3e6,#b9e3c8); color:#123; font-family:ui-monospace,monospace; margin:10px 0 14px; box-shadow:0 4px 18px rgba(0,0,0,.4); position:relative; overflow:hidden; }
+.pass .k { font-size:11px; opacity:.7; } .pass .v { font-size:18px; font-weight:800; margin-bottom:4px; } .pass .route { font-size:22px; font-weight:900; letter-spacing:1px; }
+.pass:after { content:"定期"; position:absolute; right:12px; top:8px; font-size:14px; font-weight:900; color:#0a6; border:2px solid #0a6; border-radius:6px; padding:0 6px; }
+.small { font-size:12px; color:var(--dim); line-height:1.5; }
+.sect { font-size:13px; font-weight:800; color:var(--cyan); margin:12px 0 6px; }
+#menu { position:absolute; inset:0; background:rgba(0,0,0,.7); z-index:30; display:flex; align-items:flex-end; }
+#menu .sheet { width:100%; background:var(--panel); padding:14px; border-radius:14px 14px 0 0; padding-bottom:calc(14px + env(safe-area-inset-bottom)); }
+#nomap { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; color:var(--dim); padding:20px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="title">
+    <img src="assets/hurry-up-logo.jpg" alt="HURRY UP!! ― Rush Hour Survival">
+    <button class="btn primary" id="startBtn">▶ スタート</button>
+  </div>
+  <header id="hud" class="hidden">
+    <div class="hrow">
+      <div id="clock">7:40</div>
+      <div id="dayl">月曜日<br>☀ 晴れ</div>
+      <div id="deadline"></div>
+      <button class="icon" id="bgmBtn" aria-label="BGM">♪</button>
+      <button class="icon" id="menuBtn" aria-label="メニュー">≡</button>
+    </div>
+    <div class="meters">
+      <div class="meter">体力<div class="bar"><i id="mSta" style="width:80%;background:var(--green)"></i></div><span id="vSta">80</span></div>
+      <div class="meter">ストレス<div class="bar"><i id="mStr" style="width:80%;background:var(--cyan)"></i></div><span id="vStr">80</span></div>
+      <div class="meter">所持金 <b id="vMoney" style="color:var(--ink)">10,000円</b></div>
+      <div class="meter">体調 <b id="vCond" style="color:var(--ink)">普通</b>　<span id="vCrowd"></span></div>
+    </div>
+  </header>
+  <div id="mapwrap" class="hidden"><div id="map"></div><div id="mapmsg"></div><div id="maplegend">地上線は上・地下鉄は下・大江戸線は最深部<br><span style="color:#ff7a00">━</span> 遅延　<span style="color:#ff2244">━</span> 運転見合わせ</div></div>
+  <section id="panel" class="hidden"><div id="log"></div><div id="prompt"></div></section>
+  <div id="screen" class="screen hidden"></div>
+  <div id="menu" class="hidden"><div class="sheet" id="menuSheet"></div></div>
+</div>
+<script type="application/json" id="hu-network">{"id":"east-tokyo","name":"東京東部〜松戸","version":1,"note":"所要時間・運賃・終電は実物の概数（ゲーム用に丸めた値）。遅延・事故はすべて架空の出来事。","stations":[{"id":"home","name":"自宅（元山）","kind":"home","lat":35.7862,"lon":139.9772,"pos3d":[18.05,0,-8.04]},{"id":"kunugiyama-kosaten","name":"くぬぎ山交差点","kind":"bus","lat":35.7768,"lon":139.9822,"pos3d":[18.5,0,-6.99]},{"id":"motoyama","name":"元山","kind":"station","lat":35.7822,"lon":139.9721,"pos3d":[17.59,0,-7.59]},{"id":"goko","name":"五香","kind":"station","lat":35.7897,"lon":139.9638,"pos3d":[16.84,0,-8.42]},{"id":"tokiwadaira","name":"常盤平","kind":"station","lat":35.7987,"lon":139.9535,"pos3d":[15.91,0,-9.42]},{"id":"yabashira","name":"八柱","kind":"station","lat":35.7929,"lon":139.9397,"pos3d":[14.66,0,-8.78]},{"id":"matsudoshinden","name":"松戸新田","kind":"station","lat":35.7838,"lon":139.9205,"pos3d":[12.93,0,-7.77]},{"id":"matsudo","name":"松戸","kind":"station","lat":35.7843,"lon":139.9009,"pos3d":[11.16,0,-7.83]},{"id":"kunugiyama","name":"くぬぎ山","kind":"station","lat":35.7752,"lon":139.9834,"pos3d":[18.61,0,-6.82]},{"id":"shinkamagaya","name":"新鎌ヶ谷","kind":"station","lat":35.7802,"lon":140.0001,"pos3d":[20.12,0,-7.37]},{"id":"keiseitsudanuma","name":"京成津田沼","kind":"station","lat":35.6834,"lon":140.0239,"pos3d":[22.27,0,3.37]},{"id":"shinyahashira","name":"新八柱","kind":"station","lat":35.7918,"lon":139.9387,"pos3d":[14.57,0,-8.66]},{"id":"higashimatsudo","name":"東松戸","kind":"station","lat":35.7702,"lon":139.9431,"pos3d":[14.97,0,-6.26]},{"id":"shinmatsudo","name":"新松戸","kind":"station","lat":35.8252,"lon":139.9212,"pos3d":[12.99,0,-12.37]},{"id":"minaminagareyama","name":"南流山","kind":"station","lat":35.8378,"lon":139.903,"pos3d":[11.35,0,-13.76]},{"id":"kitasenju","name":"北千住","kind":"station","lat":35.7497,"lon":139.8049,"pos3d":[2.49,0,-3.98]},{"id":"nippori","name":"日暮里","kind":"station","lat":35.7278,"lon":139.771,"pos3d":[-0.57,0,-1.55]},{"id":"nishinippori","name":"西日暮里","kind":"station","lat":35.732,"lon":139.7669,"pos3d":[-0.94,0,-2.02]},{"id":"ueno","name":"上野","kind":"station","lat":35.7138,"lon":139.7773,"pos3d":[0,0,0]},{"id":"uenookachimachi","name":"上野御徒町","kind":"station","lat":35.7075,"lon":139.7745,"pos3d":[-0.25,0,0.7]},{"id":"shinokachimachi","name":"新御徒町","kind":"station","lat":35.707,"lon":139.782,"pos3d":[0.42,0,0.75]},{"id":"akihabara","name":"秋葉原","kind":"station","lat":35.6984,"lon":139.7731,"pos3d":[-0.38,0,1.71]},{"id":"kuramae","name":"蔵前","kind":"station","lat":35.7036,"lon":139.7907,"pos3d":[1.21,0,1.13]},{"id":"asakusa","name":"浅草","kind":"station","lat":35.7111,"lon":139.7976,"pos3d":[1.83,0,0.3]},{"id":"oshiage","name":"押上","kind":"station","lat":35.7101,"lon":139.8133,"pos3d":[3.25,0,0.41]},{"id":"keiseitakasago","name":"京成高砂","kind":"station","lat":35.7505,"lon":139.8665,"pos3d":[8.05,0,-4.07]},{"id":"otemachi","name":"大手町","kind":"station","lat":35.6862,"lon":139.766,"pos3d":[-1.02,0,3.06]},{"id":"jimbocho","name":"神保町","kind":"station","lat":35.6959,"lon":139.7577,"pos3d":[-1.77,0,1.99]},{"id":"suidobashi","name":"水道橋","kind":"station","lat":35.702,"lon":139.7533,"pos3d":[-2.17,0,1.31]},{"id":"hongo3","name":"本郷三丁目","kind":"station","lat":35.7072,"lon":139.7604,"pos3d":[-1.53,0,0.73]},{"id":"kasuga","name":"春日／後楽園","kind":"station","lat":35.7084,"lon":139.7527,"pos3d":[-2.22,0,0.6]},{"id":"iidabashi","name":"飯田橋","kind":"station","lat":35.702,"lon":139.745,"pos3d":[-2.92,0,1.31]},{"id":"office","name":"勤務地（小石川）","kind":"work","lat":35.7128,"lon":139.7493,"pos3d":[-2.53,0,0.11]}],"lines":[{"id":"keisei-matsudo","inbound":"fwd","name":"京成松戸線","color":"#EE7BA6","operator":"京成","layer":"surface","stops":["keiseitsudanuma","shinkamagaya","kunugiyama","motoyama","goko","tokiwadaira","yabashira","matsudoshinden","matsudo"],"mins":[22,4,2,2,2,2,3,3],"crowdBase":1.9,"delayRisk":0.05,"fare":0,"terminalEnds":true,"tt":{"fwd":{"first":"04:55","last":"23:40","bands":[["04:55","06:30",10],["06:30","09:10",5],["09:10","22:00",8],["22:00","24:00",12]]},"bwd":{"first":"05:05","last":"00:42","bands":[["05:05","17:00",8],["17:00","22:00",7],["22:00","24:42",12]]}}},{"id":"joban-rapid","inbound":"fwd","name":"常磐線快速","color":"#00B261","operator":"JR","layer":"surface","stops":["matsudo","kitasenju","nippori","ueno"],"mins":[10,7,4],"crowdBase":2.3,"delayRisk":0.09,"fare":0,"tt":{"fwd":{"first":"04:50","last":"23:55","bands":[["04:50","06:30",8],["06:30","09:10",4],["09:10","24:00",8]]},"bwd":{"first":"04:33","last":"00:33","bands":[["04:33","23:00",8]],"night":["23:02","23:12","23:21","23:31","23:42","23:49","24:00","24:12","24:23","24:33"]}}},{"id":"joban-local","inbound":"fwd","name":"常磐線各停・千代田線","color":"#00BB85","operator":"JR・東京メトロ","layer":"subway","stops":["matsudo","kitasenju","nishinippori","otemachi"],"mins":[16,7,11],"crowdBase":2,"delayRisk":0.06,"fare":320,"tt":{"fwd":{"first":"05:00","last":"23:50","bands":[["05:00","06:30",8],["06:30","09:10",4],["09:10","24:00",6]]},"bwd":{"first":"05:10","last":"23:56","bands":[["05:10","22:00",5],["22:00","24:00",8]]}}},{"id":"hibiya","inbound":"fwd","name":"日比谷線","color":"#9CAEB7","operator":"東京メトロ","layer":"subway","stops":["kitasenju","ueno","akihabara"],"mins":[11,4],"crowdBase":1.9,"delayRisk":0.05,"fare":180,"tt":{"fwd":{"first":"05:00","last":"23:50","bands":[["05:00","06:30",6],["06:30","09:10",3],["09:10","24:00",5]]},"bwd":{"first":"05:05","last":"00:20","bands":[["05:05","22:00",5],["22:00","24:20",8]]}}},{"id":"tx","inbound":"fwd","name":"つくばエクスプレス","color":"#E2001A","operator":"首都圏新都市鉄道","layer":"subway","stops":["minaminagareyama","kitasenju","shinokachimachi","akihabara"],"mins":[9,9,3],"crowdBase":2,"delayRisk":0.04,"fare":360,"tt":{"fwd":{"first":"05:05","last":"23:45","bands":[["05:05","06:30",8],["06:30","09:10",4],["09:10","24:00",8]]},"bwd":{"first":"05:10","last":"00:16","bands":[["05:10","22:00",6],["22:00","24:16",10]]}}},{"id":"oedo","inbound":"fwd","name":"都営大江戸線","color":"#B6007A","operator":"都営","layer":"deep","stops":["kuramae","shinokachimachi","uenookachimachi","hongo3","kasuga","iidabashi"],"mins":[2,2,3,3,3],"crowdBase":1.7,"delayRisk":0.04,"fare":0,"tt":{"fwd":{"first":"05:00","last":"23:59","bands":[["05:00","06:30",7],["06:30","09:10",4],["09:10","24:00",6]]},"bwd":{"first":"05:05","last":"00:16","bands":[["05:05","22:00",5],["22:00","24:16",8]]}}},{"id":"mita","inbound":"bwd","name":"都営三田線","color":"#0079C2","operator":"都営","layer":"subway","stops":["otemachi","jimbocho","suidobashi","kasuga"],"mins":[3,2,2],"crowdBase":1.6,"delayRisk":0.04,"fare":220,"tt":{"fwd":{"first":"05:05","last":"23:58","bands":[["05:05","06:30",7],["06:30","09:10",4],["09:10","24:00",6]]},"bwd":{"first":"05:10","last":"00:15","bands":[["05:10","22:00",6],["22:00","24:15",8]]}}},{"id":"marunouchi","inbound":"bwd","name":"丸ノ内線","color":"#F62E36","operator":"東京メトロ","layer":"subway","stops":["otemachi","hongo3","kasuga"],"mins":[6,2],"crowdBase":1.8,"delayRisk":0.04,"fare":180,"tt":{"fwd":{"first":"05:00","last":"23:55","bands":[["05:00","06:30",6],["06:30","09:10",3],["09:10","24:00",4]]},"bwd":{"first":"05:05","last":"00:10","bands":[["05:05","22:00",4],["22:00","24:10",6]]}}},{"id":"sobu-local","inbound":"fwd","name":"総武線各停","color":"#E8C300","operator":"JR","layer":"surface","stops":["akihabara","suidobashi","iidabashi"],"mins":[4,3],"crowdBase":1.9,"delayRisk":0.06,"fare":160,"tt":{"fwd":{"first":"04:50","last":"24:10","bands":[["04:50","06:30",6],["06:30","09:10",3],["09:10","24:10",5]]},"bwd":{"first":"04:55","last":"00:30","bands":[["04:55","22:00",5],["22:00","24:30",7]]}}},{"id":"musashino","inbound":"fwd","name":"武蔵野線","color":"#EB5A28","operator":"JR","layer":"surface","stops":["higashimatsudo","shinyahashira","shinmatsudo","minaminagareyama"],"mins":[3,6,3],"crowdBase":2.1,"delayRisk":0.07,"fare":170,"tt":{"fwd":{"first":"05:00","last":"23:40","bands":[["05:00","06:30",12],["06:30","09:10",7],["09:10","24:00",10]]},"bwd":{"first":"05:05","last":"00:05","bands":[["05:05","22:00",10],["22:00","24:05",15]]}}},{"id":"hokuso","inbound":"fwd","name":"北総線（京成押上線直通）","color":"#3A7FC1","operator":"北総・京成","layer":"surface","stops":["higashimatsudo","keiseitakasago","oshiage"],"mins":[14,11],"crowdBase":1.5,"delayRisk":0.04,"fare":590,"tt":{"fwd":{"first":"05:10","last":"23:20","bands":[["05:10","06:30",20],["06:30","09:10",12],["09:10","24:00",20]]},"bwd":{"first":"05:20","last":"00:05","bands":[["05:20","22:00",20],["22:00","24:05",20]]}}},{"id":"asakusa","inbound":"fwd","name":"都営浅草線","color":"#E85298","operator":"都営","layer":"subway","stops":["oshiage","asakusa","kuramae"],"mins":[3,2],"crowdBase":1.7,"delayRisk":0.05,"fare":220,"tt":{"fwd":{"first":"05:00","last":"23:55","bands":[["05:00","06:30",8],["06:30","09:10",4],["09:10","24:00",6]]},"bwd":{"first":"05:05","last":"00:20","bands":[["05:05","22:00",6],["22:00","24:20",8]]}}}],"buses":[{"id":"bus-matsuhidai-1","kind":"regular","operator":"京成バス千葉ウエスト（松戸東営業所）","name":"松飛台線 1系統","stops":["kunugiyama-kosaten","higashimatsudo"],"mins":[18],"fare":210,"color":"#8A6D3B","tt":{"fwd":{"first":"06:05","last":"21:40","bands":[["06:05","09:30",15],["09:30","21:40",30]]},"bwd":{"first":"06:30","last":"22:40","bands":[["06:30","22:40",30]]}},"note":"五香駅西口〜東松戸駅（松飛台十字路・市立高校経由）。元山駅に最寄りの停留所から東松戸駅へ"},{"id":"bus-higashimatsudo-53","kind":"regular","operator":"京成バス千葉ウエスト（松戸東営業所）","name":"東松戸線 53系統","stops":["higashimatsudo","matsudo"],"mins":[24],"fare":220,"color":"#8A6D3B","tt":{"fwd":{"first":"06:00","last":"22:00","bands":[["06:00","09:30",12],["09:30","22:00",20]]},"bwd":{"first":"06:20","last":"22:50","bands":[["06:20","22:50",20]]}},"note":"東松戸駅〜松戸駅東口（如来堂経由）"}],"walks":[{"a":"home","b":"motoyama","min":7,"note":"自宅から元山駅"},{"a":"home","b":"kunugiyama-kosaten","min":12,"note":"自宅からくぬぎ山交差点バス停"},{"a":"motoyama","b":"matsudo","min":38,"note":"最後の手段（線路沿いを歩く）"},{"a":"yabashira","b":"shinyahashira","min":3,"note":"八柱⇔新八柱の連絡"},{"a":"ueno","b":"uenookachimachi","min":5,"note":"上野⇔上野御徒町の徒歩連絡"},{"a":"kasuga","b":"office","min":5,"note":"春日／後楽園から勤務地"},{"a":"suidobashi","b":"kasuga","min":9,"note":"水道橋から春日まで歩く"},{"a":"iidabashi","b":"office","min":12,"note":"飯田橋から勤務地まで歩く"},{"a":"akihabara","b":"shinokachimachi","min":9,"note":"秋葉原から新御徒町まで歩く"}],"transfers":[{"station":"matsudo","line":"*","min":4},{"station":"kitasenju","line":"*","min":4},{"station":"otemachi","line":"*","min":5},{"station":"kuramae","line":"*","min":7},{"station":"akihabara","line":"*","min":4},{"station":"kasuga","line":"marunouchi","min":5},{"station":"hongo3","line":"*","min":4},{"station":"higashimatsudo","line":"*","min":4},{"station":"minaminagareyama","line":"*","min":5},{"station":"oshiage","line":"*","min":1},{"station":"iidabashi","line":"*","min":5},{"station":"shinokachimachi","line":"*","min":3},{"station":"ueno","line":"*","min":4},{"station":"suidobashi","line":"*","min":5}],"furikae":{"keisei-matsudo":["bus-matsuhidai-1","bus-higashimatsudo-53","musashino"],"joban-rapid":["joban-local","hibiya","tx","hokuso","asakusa"],"joban-local":["joban-rapid","hibiya","mita","marunouchi"],"hibiya":["joban-rapid","joban-local","tx"],"tx":["joban-rapid","hibiya","musashino"],"oedo":["marunouchi","mita","sobu-local","asakusa"],"mita":["oedo","marunouchi","sobu-local"],"marunouchi":["oedo","mita","joban-local"],"sobu-local":["mita","oedo","marunouchi"],"musashino":["tx","keisei-matsudo"],"hokuso":["musashino","asakusa"],"asakusa":["oedo","hokuso"]},"spotTypes":{"tachinomi":{"name":"立ち飲み","stress":-20,"stamina":-5,"price":800,"sleepy":1.2},"karaoke":{"name":"カラオケ","stress":-30,"stamina":0,"price":1200,"sleepy":1},"ramen":{"name":"ラーメン","stress":-10,"stamina":10,"price":1000,"sleepy":1},"cafe":{"name":"カフェ／ネカフェ","stress":0,"stamina":15,"price":600,"sleepy":0.5}}}</script>
+<script type="application/json" id="hu-cartridges">{"cartridges":[{"id":"motoyama-kasuga","name":"元山 ←→ 春日","status":"playable","home":{"node":"home","station":"motoyama","name":"元山"},"work":{"node":"office","station":"kasuga","name":"春日（文京区小石川）"},"via":["keisei-matsudo","joban-rapid","oedo"],"validDays":["mon","tue","wed","thu","fri"],"standardRoute":[{"walk":["home","motoyama"]},{"line":"keisei-matsudo","from":"motoyama","to":"matsudo"},{"line":"joban-rapid","from":"matsudo","to":"ueno"},{"walk":["ueno","uenookachimachi"]},{"line":"oedo","from":"uenookachimachi","to":"kasuga"},{"walk":["kasuga","office"]}],"start":"09:00","marginMin":15,"departures":{"early":"07:30","normal":"07:40","late":"07:52"},"weeklyBudget":10000,"taxiHome":{"motoyama":1500,"goko":1500,"tokiwadaira":1500,"yabashira":1500,"matsudoshinden":1500,"matsudo":2500,"kunugiyama":1500,"shinkamagaya":1500,"keiseitsudanuma":6200,"shinyahashira":1500,"higashimatsudo":1500,"shinmatsudo":2300,"minaminagareyama":3800,"kitasenju":8900,"nippori":11400,"nishinippori":11500,"ueno":11400,"uenookachimachi":11800,"shinokachimachi":11400,"akihabara":12200,"kuramae":11000,"asakusa":10400,"oshiage":9500,"keiseitakasago":5200,"otemachi":13000,"jimbocho":13100,"suidobashi":13200,"hongo3":12600,"kasuga":13000,"iidabashi":13600},"night":{"deadlineHint":"23:55","bottleneck":{"line":"keisei-matsudo","from":"matsudo","dep":"00:42","arr":"00:54"},"overtime":[{"id":"teiji","label":"定時退勤","leave":"18:00","pay":0,"eval":0},{"id":"sukoshi","label":"少し残業","leave":"19:00","pay":1500,"eval":0},{"id":"shikkari","label":"しっかり残業","leave":"20:30","pay":4000,"eval":1}],"forcedOvertime":{"id":"bankai","label":"挽回残業（今週の遅刻分）","leave":"21:00","pay":4500,"eval":0},"spots":[{"id":"suidobashi-ramen","station":"suidobashi","type":"ramen","name":"水道橋のラーメン屋","close":"01:00"},{"id":"suidobashi-tachinomi","station":"suidobashi","type":"tachinomi","name":"水道橋の立ち飲み","close":"23:30"},{"id":"jimbocho-cafe","station":"jimbocho","type":"cafe","name":"神保町の喫茶店","close":"22:00"},{"id":"kasuga-cafe","station":"kasuga","type":"cafe","name":"後楽園のネットカフェ","close":"29:00"},{"id":"ueno-tachinomi","station":"ueno","type":"tachinomi","name":"上野・アメ横の立ち飲み","close":"24:00"},{"id":"ueno-ramen","station":"ueno","type":"ramen","name":"上野のラーメン屋","close":"26:00"},{"id":"kitasenju-tachinomi","station":"kitasenju","type":"tachinomi","name":"北千住の立ち飲み","close":"24:00"},{"id":"matsudo-tachinomi","station":"matsudo","type":"tachinomi","name":"松戸の立ち飲み","close":"24:30"},{"id":"matsudo-karaoke","station":"matsudo","type":"karaoke","name":"松戸のカラオケ","close":"29:00"},{"id":"akihabara-cafe","station":"akihabara","type":"cafe","name":"秋葉原のネットカフェ","close":"29:00"},{"id":"otemachi-ramen","station":"otemachi","type":"ramen","name":"大手町のラーメン屋","close":"23:00"}],"capsule":{"price":4500,"stations":["ueno","akihabara","kitasenju","matsudo","otemachi","suidobashi","kasuga","iidabashi","keiseitsudanuma","shinkamagaya"]}}}],"pending":[{"id":"motoyama-kagurazaka","name":"元山 ←→ 神楽坂","home":"motoyama","work":"kagurazaka","workName":"神楽坂","via":["keisei-matsudo","joban-rapid","oedo"],"standardMin":70,"normalDep":"07:35","night":{"deadlineHint":"23:50","bottleneck":"松戸 00:42 発（京成松戸線）","spotsArea":"神楽坂の飲み屋街","difficulty":"標準"},"needs":["tozai","ushigome-kagurazaka"],"status":"data-pending"},{"id":"motoyama-kabukicho","name":"元山 ←→ 歌舞伎町","home":"motoyama","work":"kabukicho","workName":"歌舞伎町","via":["keisei-matsudo","joban-rapid","yamanote"],"standardMin":80,"normalDep":"07:25","night":{"deadlineHint":"23:52","bottleneck":"松戸 00:42 発（京成松戸線）。締切が新宿側に寄る","spotsArea":"歌舞伎町・新宿","difficulty":"寄り道の誘惑が最大"},"needs":["yamanote","chuo-rapid","seibu-shinjuku"],"status":"data-pending"},{"id":"motoyama-asakusa","name":"元山 ←→ 浅草","home":"motoyama","work":"asakusa","workName":"浅草","via":["keisei-matsudo","joban-rapid","ginza"],"standardMin":55,"normalDep":"07:50","night":{"deadlineHint":"00:05","bottleneck":"松戸 00:42 発（京成松戸線）","spotsArea":"ホッピー通り","difficulty":"易しい"},"needs":["ginza","tobu-skytree"],"status":"data-pending"},{"id":"urawa-kuramae","name":"浦和 ←→ 蔵前","home":"urawa","work":"kuramae","workName":"蔵前","via":["keihin-tohoku","sobu-local"],"standardMin":55,"normalDep":"07:50","night":{"deadlineHint":"00:05","bottleneck":"上野発の京浜東北線最終（00:35 目安）","spotsArea":"上野・アメ横、秋葉原","difficulty":"最も緩い"},"needs":["keihin-tohoku","utsunomiya-takasaki"],"status":"data-pending"},{"id":"yokosuka-kasuga","name":"横須賀 ←→ 春日","home":"yokosuka","work":"kasuga","workName":"春日","via":["yokosuka","marunouchi"],"standardMin":125,"normalDep":"06:40","night":{"deadlineHint":"23:35","bottleneck":"東京発の横須賀線最終（00:05 目安）","spotsArea":"新橋、東京・品川","difficulty":"締切が早め"},"needs":["yokosuka","keikyu"],"status":"data-pending"},{"id":"futtsu-kuramae","name":"富津 ←→ 蔵前","home":"futtsu","work":"kuramae","workName":"蔵前","via":["uchibo","sobu-rapid","sobu-local"],"standardMin":115,"normalDep":"06:50","night":{"deadlineHint":"21:55","bottleneck":"千葉発の内房線最終（23:20 目安）","spotsArea":"千葉駅前、秋葉原（短時間のみ）","difficulty":"寄り道は実質1回"},"needs":["uchibo","sobu-rapid"],"status":"data-pending"},{"id":"torami-kuramae","name":"東浪見 ←→ 蔵前","home":"torami","work":"kuramae","workName":"蔵前","via":["sotobo","sobu-rapid","sobu-local"],"standardMin":135,"normalDep":"06:30","night":{"deadlineHint":"21:40","bottleneck":"千葉発の外房線最終（23:05 目安、上総一ノ宮行き）","spotsArea":"千葉駅前のみ","difficulty":"全編最速の締切"},"needs":["sotobo","sobu-rapid","keiyo"],"status":"data-pending"}]}</script>
+<script>/* HURRY UP!! — Rush Hour Survival : game engine (pure logic, no DOM).
+   Works in the browser (window.HU) and in Node (module.exports) for automated checks. */
+(function (root) {
+'use strict';
+
+// ---------------------------------------------------------------- utils
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function tm(s) { const [h, m] = s.split(':').map(Number); return (h < 4 ? h + 24 : h) * 60 + m; } // "00:42" -> 24:42
+function ts(min) { min = Math.round(min); const h = Math.floor(min / 60) % 24, m = ((min % 60) + 60) % 60; return h + ':' + String(m).padStart(2, '0'); }
+function hm(m) { return m >= 60 ? Math.floor(m / 60) + '時間' + (m % 60 ? (m % 60) + '分' : '') : m + '分'; }
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri'];
+const DAYNAME = ['月', '火', '水', '木', '金'];
+const COND = ['不調', '普通', '良好'];
+
+// ---------------------------------------------------------------- world
+function genDepartures(tt) {
+  const out = new Set(); const last = tm(tt.last);
+  for (const [f, t, h] of tt.bands) { for (let x = tm(f); x < tm(t) && x <= last; x += h) out.add(x); }
+  if (tt.night) for (const n of tt.night) if (tm(n) <= last) out.add(tm(n));
+  return [...out].sort((a, b) => a - b);
+}
+function buildWorld(net, cart, extra) {
+  const W = { net, cart, st: {}, lines: {}, walks: [], adjWalk: {}, linesAt: {}, transfer: {} };
+  const nets = [net].concat(extra || []);
+  for (const n of nets) for (const s of n.stations || []) W.st[s.id] = s;
+  const addLine = (L, kind) => {
+    const cum = [0]; for (const m of L.mins) cum.push(cum[cum.length - 1] + m);
+    const ln = Object.assign({}, L, { kind, cum, idx: {} });
+    L.stops.forEach((s, i) => { ln.idx[s] = i; (W.linesAt[s] = W.linesAt[s] || []).push(L.id); });
+    ln.dep = { fwd: genDepartures(L.tt.fwd), bwd: genDepartures(L.tt.bwd) };
+    W.lines[L.id] = ln;
+  };
+  for (const n of nets) { for (const L of n.lines || []) addLine(L, 'rail'); for (const B of n.buses || []) addLine(B, 'bus'); }
+  for (const n of nets) for (const w of n.walks || []) {
+    W.walks.push(w);
+    (W.adjWalk[w.a] = W.adjWalk[w.a] || []).push({ to: w.b, min: w.min, w });
+    (W.adjWalk[w.b] = W.adjWalk[w.b] || []).push({ to: w.a, min: w.min, w });
+  }
+  for (const n of nets) for (const t of n.transfers || []) W.transfer[t.station + '|' + t.line] = t.min;
+  W.furikae = Object.assign({}, ...nets.map(n => n.furikae || {}));
+  W.spotTypes = Object.assign({}, ...nets.map(n => n.spotTypes || {}));
+  return W;
+}
+function transferMin(W, station, line) { return W.transfer[station + '|' + line] ?? W.transfer[station + '|*'] ?? 3; }
+function offsetAt(L, dir, i) { return dir === 'fwd' ? L.cum[i] : L.cum[L.cum.length - 1] - L.cum[i]; }
+function nextIdx(dir, i) { return dir === 'fwd' ? i + 1 : i - 1; }
+function inRange(dir, i, a, b) { return i >= Math.min(a, b) && i <= Math.max(a, b); }
+function dist(W, a, b) { const A = W.st[a], B = W.st[b]; return Math.hypot(A.pos3d[0] - B.pos3d[0], A.pos3d[2] - B.pos3d[2]); }
+
+// ---------------------------------------------------------------- disruptions & timing
+// event: {id, kind:'delay'|'suspend'|'slow'|'crowd', line, dirs:[..], a, b (stop idx range), t0, t1, extra, factor, crowd, label, cause, causeId, reveal}
+function evActive(e, t) { return t >= e.t0 && t < e.t1; }
+function slowFactor(evs, L, t) { let f = 1; for (const e of evs) if (e.kind === 'slow' && lineMatches(e, L) && evActive(e, t)) f = Math.max(f, e.factor); return f; }
+function lineMatches(e, L) { return e.line === L.id || (e.line === '*surface' && L.layer === 'surface' && L.kind === 'rail') || (e.line === '*all' && L.kind === 'rail'); }
+// time when train (origin departure d) is at stop i, considering delays
+function trainTimeAt(W, L, dir, d, i, evs) {
+  const f = slowFactor(evs, L, d);
+  let t = d + offsetAt(L, dir, i) * f;
+  for (const e of evs) {
+    if (e.kind !== 'delay' || !lineMatches(e, L) || !e.dirs.includes(dir)) continue;
+    const s = dir === 'fwd' ? Math.min(e.a, e.b) : Math.max(e.a, e.b); // range start in travel order
+    const reached = dir === 'fwd' ? i >= s : i <= s;
+    if (!reached) continue;
+    const tAtS = d + offsetAt(L, dir, s) * f;
+    if (tAtS >= e.t0 && tAtS < e.t1) t += e.extra;
+  }
+  return t;
+}
+function segSuspended(L, dir, i, t, evs) { // segment i -> next(i) blocked at time t?
+  const j = nextIdx(dir, i);
+  for (const e of evs) {
+    if (e.kind !== 'suspend' || !lineMatches(e, L) || !e.dirs.includes(dir) || !evActive(e, t)) continue;
+    const lo = Math.min(e.a, e.b), hi = Math.max(e.a, e.b);
+    if (Math.min(i, j) >= lo && Math.max(i, j) <= hi) return e;
+  }
+  return null;
+}
+function thinned(W, L, evs, t, k) { // heavy weather thinning: every 4th train cancelled on surface lines
+  for (const e of evs) if (e.kind === 'slow' && e.thin && lineMatches(e, L) && evActive(e, t) && k % 4 === 3) return true;
+  return false;
+}
+// next train boarding at stop i in dir at or after time t. Returns {d, k, at}
+function nextTrain(W, L, dir, i, t, evs) {
+  const deps = L.dep[dir];
+  const last = L.stops.length - 1;
+  if ((dir === 'fwd' && i >= last) || (dir === 'bwd' && i <= 0)) return null;
+  for (let k = 0; k < deps.length; k++) {
+    const d = deps[k];
+    if (offsetAt(L, dir, i) + d + 400 < t) continue;
+    const at = trainTimeAt(W, L, dir, d, i, evs);
+    if (at < t) continue;
+    if (thinned(W, L, evs, at, k)) continue;
+    if (segSuspended(L, dir, i, at, evs)) continue; // no service out of this stop now (折り返し)
+    return { d, k, at };
+  }
+  return null;
+}
+function prevTrain(W, L, dir, i, t, evs) { // most recent train that left stop i before t (for 駆け込み)
+  const deps = L.dep[dir]; let best = null;
+  for (let k = 0; k < deps.length; k++) { const at = trainTimeAt(W, L, dir, deps[k], i, evs); if (at < t && at >= t - 1.01) best = { d: deps[k], k, at }; }
+  return best;
+}
+
+// crowding (percent) on line L dir at time t
+function peakShape(t) {
+  const p = [[6 * 60 + 20, 0], [7 * 60 + 15, 0.75], [7 * 60 + 40, 1], [8 * 60 + 30, 1], [9 * 60 + 10, 0.35], [10 * 60, 0.1]];
+  if (t <= p[0][0]) return 0; for (let k = 1; k < p.length; k++) if (t <= p[k][0]) { const [a, va] = p[k - 1], [b, vb] = p[k]; return va + (vb - va) * (t - a) / (b - a); }
+  return 0.1;
+}
+function crowdAt(G, L, dir, t) {
+  const W = G.W; let c;
+  if (t < 15 * 60) { // morning
+    const pk = peakShape(t); const inb = (L.inbound || 'fwd') === dir;
+    c = 100 + (L.crowdBase * 100 - 100) * pk * (inb ? 1 : 0.3);
+  } else { // evening / night (Friday)
+    const outb = (L.inbound || 'fwd') !== dir;
+    if (t >= 23 * 60 + 30) c = outb ? 180 : 110; else if (t >= 19 * 60) c = outb ? 135 : 100; else c = outb ? 160 : 110;
+    if (L.kind === 'bus') c = Math.min(c, 120);
+  }
+  const wx = G.day ? G.day.weather : 'sunny';
+  if (t < 15 * 60) { if (wx === 'rain') c += 30; if (wx === 'heavy' || wx === 'snow') c += 60; }
+  for (const e of G.evs()) if (e.kind === 'crowd' && evActive(e, t) && (e.line === L.id)) c += e.crowd;
+  // delay on this line -> people pile up
+  for (const e of G.evs()) if ((e.kind === 'delay' || e.kind === 'suspend') && lineMatches(e, L) && evActive(e, t)) c += e.kind === 'delay' ? 25 : 40;
+  return clamp(Math.round(c / 10) * 10, 60, 320);
+}
+function crowdRates(c) { // per minute: [stress, stamina]
+  const tab = [[100, 0, 0], [150, 0.35, 0.08], [200, 0.9, 0.25], [250, 1.6, 0.5], [300, 2.4, 0.8]];
+  if (c <= 100) return [0, 0];
+  for (let k = 1; k < tab.length; k++) if (c <= tab[k][0]) { const [a, sa, pa] = tab[k - 1], [b, sb, pb] = tab[k]; const r = (c - a) / (b - a); return [sa + (sb - sa) * r, pa + (pb - pa) * r]; }
+  return [2.4, 0.8];
+}
+
+// ---------------------------------------------------------------- event lottery (random, weighted by line x time x weather x weekday)
+const EVKIND = {
+  jinshin: { name: '人身事故', type: 'suspend', len: [45, 85], surfaceOnly: false, w: { surface: 0.22, subway: 0.08, deep: 0.05 } },
+  tenken: { name: '車両点検', type: 'delay', extra: [4, 10], len: [8, 18], w: { surface: 0.26, subway: 0.27, deep: 0.27 } },
+  shingo: { name: '信号故障', type: 'delay', extra: [10, 22], len: [20, 40], w: { surface: 0.08, subway: 0.25, deep: 0.25 } },
+  trouble: { name: 'お客様同士のトラブル', type: 'delay', extra: [3, 8], len: [6, 12], w: { surface: 0.2, subway: 0.22, deep: 0.22 } },
+  ibutsu: { name: '線路上の異物', type: 'suspend', len: [25, 45], partial: true, w: { surface: 0.14, subway: 0, deep: 0 } },
+  kyubyo: { name: '急病人の救護', type: 'delay', extra: [6, 14], len: [8, 14], w: { surface: 0.1, subway: 0.18, deep: 0.21 } },
+};
+const WEATHER = {
+  sunny: { name: '晴れ', icon: '☀', mult: 1.0 }, cloudy: { name: 'くもり', icon: '☁', mult: 1.0 }, rain: { name: '雨', icon: '☂', mult: 1.4 },
+  heavy: { name: '大雨', icon: '☔', mult: 1.8 }, wind: { name: '強風', icon: '🌀', mult: 1.3 }, snow: { name: '大雪', icon: '❄', mult: 1.8 },
+};
+function pickW(rng, items) { const tot = items.reduce((a, x) => a + x[1], 0); let r = rng() * tot; for (const [v, w] of items) { if ((r -= w) <= 0) return v; } return items[items.length - 1][0]; }
+function rint(rng, [a, b]) { return a + Math.floor(rng() * (b - a + 1)); }
+
+function rollMorningEvents(G, dayIdx) {
+  const W = G.W, rng = G.rng, day = G.day, evs = []; let n = 0;
+  if (G.calm) return evs;
+  const wx = WEATHER[day.weather]; const wd = [1.25, 1.0, 1.0, 1.0, 1.1][dayIdx];
+  const mk = (o) => { o.id = 'e' + dayIdx + '_' + (n++); evs.push(o); return o; };
+  // weather-driven events (amplification)
+  if (day.weather === 'heavy' || day.weather === 'snow') mk({ kind: 'slow', line: '*surface', dirs: ['fwd', 'bwd'], a: 0, b: 99, t0: 5 * 60, t1: 11 * 60, factor: 1.25, thin: true, label: (day.weather === 'snow' ? '大雪' : '大雨') + 'による速度規制・間引き運転', cause: null, wx: true });
+  if (day.weather === 'wind' && rng() < 0.6) {
+    const L = W.lines['joban-rapid']; const t0 = 7 * 60 + 5 + Math.floor(rng() * 70);
+    mk({ kind: 'suspend', line: L.id, dirs: ['fwd', 'bwd'], a: L.idx.kitasenju, b: L.idx.nippori, t0, t1: t0 + rint(rng, [20, 40]), label: '強風（荒川橋梁）による運転見合わせ', short: '強風で見合わせ', cause: null, wx: true });
+  }
+  if (rng() < 0.02) { const t0 = 7 * 60 + 20 + Math.floor(rng() * 60); mk({ kind: 'suspend', line: '*all', dirs: ['fwd', 'bwd'], a: 0, b: 99, t0, t1: t0 + rint(rng, [8, 18]), label: '地震による全線の発車見合わせ', short: '地震で見合わせ', cause: null }); }
+  // per-line lottery
+  for (const id in W.lines) {
+    const L = W.lines[id]; if (L.kind !== 'rail') continue;
+    const p = L.delayRisk * 3.2 * wx.mult * wd;
+    if (rng() >= p) continue;
+    const kind = pickW(rng, Object.entries(EVKIND).map(([k, v]) => [k, v.w[L.layer] || 0]));
+    const K = EVKIND[kind];
+    const t0 = 7 * 60 + 15 + Math.floor(rng() * 75); // 7:15 - 8:30 (the commuting window)
+    const len = Math.round(rint(rng, K.len) * (wx.mult > 1 ? 1.2 : 1));
+    const last = L.stops.length - 1;
+    let a = 0, b = last;
+    if (K.type === 'delay' || K.partial) { a = Math.floor(rng() * last); b = Math.min(last, a + 1 + Math.floor(rng() * 2)); }
+    const ev = mk({ kind: K.type, line: id, dirs: K.type === 'delay' && rng() < 0.5 ? [L.inbound || 'fwd'] : ['fwd', 'bwd'], a, b, t0, t1: t0 + len,
+      extra: K.extra ? Math.round(rint(rng, K.extra) * (wx.mult > 1 ? 1.25 : 1)) : 0, label: K.name, kindKey: kind, cause: null });
+    if (K.type === 'suspend') {
+      ev.label = K.partial ? K.name + '（' + W.st[L.stops[a]].name + '〜' + W.st[L.stops[b]].name + 'で折り返し運転）' : K.name + 'による運転見合わせ';
+      ev.furikae = true;
+      // chain: furikae lines get crowded -> sick passenger on the busiest one
+      const fl = (W.furikae[id] || []).filter(x => W.lines[x]);
+      for (const f of fl) mk({ kind: 'crowd', line: f, dirs: ['fwd', 'bwd'], a: 0, b: 99, t0: t0 + 5, t1: ev.t1 + 25, crowd: 70, label: '振替輸送の利用客が集中', cause: L.name + ' ' + K.name + 'の影響で', causeId: ev.id });
+      const fr = fl.filter(x => W.lines[x].kind === 'rail');
+      if (fr.length && rng() < 0.55) {
+        const f = W.lines[fr[Math.floor(rng() * fr.length)]]; const fa = Math.floor(rng() * (f.stops.length - 1));
+        const t1 = t0 + 12 + Math.floor(rng() * 25);
+        mk({ kind: 'delay', line: f.id, dirs: [f.inbound || 'fwd'], a: fa, b: Math.min(f.stops.length - 1, fa + 1), t0: t1, t1: t1 + 12, extra: rint(rng, [6, 12]), label: '急病人の救護', kindKey: 'kyubyo', cause: L.name + 'の振替客で激混みになった影響で', causeId: ev.id });
+      }
+      // abstract shuttle bus (振替バス) along the suspended range
+      if (L.layer === 'surface') ev.shuttle = { from: L.stops[a], to: L.stops[b], headway: 10, baseMin: Math.round((L.cum[b] - L.cum[a]) * 2.1 + 6), jamRisk: 0.25 * (wx.mult > 1 ? 1.6 : 1) };
+    }
+  }
+  return evs;
+}
+function rollNightEvents(G) {
+  const W = G.W, rng = G.rng, evs = []; let n = 0; if (G.calm) return evs;
+  const mk = (o) => { o.id = 'n_' + (n++); evs.push(o); return o; };
+  for (const id in W.lines) {
+    const L = W.lines[id]; if (L.kind !== 'rail') continue;
+    if (rng() < 0.12) { const t0 = 20 * 60 + Math.floor(rng() * 260); const a = Math.floor(rng() * (L.stops.length - 1));
+      mk({ kind: 'delay', line: id, dirs: [L.inbound === 'fwd' ? 'bwd' : 'fwd'], a, b: a + 1, t0, t1: t0 + 15, extra: rint(rng, [3, 9]), label: '酔客の車内トラブル', cause: null }); }
+    if (rng() < 0.03) { const t0 = 21 * 60 + Math.floor(rng() * 150); mk({ kind: 'suspend', line: id, dirs: ['fwd', 'bwd'], a: 0, b: L.stops.length - 1, t0, t1: t0 + rint(rng, [30, 60]), label: '人身事故による運転見合わせ', furikae: true, cause: null }); }
+  }
+  return evs;
+}
+
+// ---------------------------------------------------------------- knowledge (staged info: 放送 -> 通知 -> 詳細)
+function knownEvents(G) {
+  const out = []; const t = G.t;
+  for (const e of G.evs()) {
+    if (t < e.t0) continue;
+    const k = G.known[e.id];
+    if (!k) continue;
+    if (k.level === 'vague') out.push(Object.assign({}, e, { t1: Math.max(t + 5, e.t0 + 8), extra: e.kind === 'delay' ? Math.max(5, Math.round(e.extra * 0.6)) : e.extra }));
+    else out.push(Object.assign({}, e, { t1: k.estEnd }));
+  }
+  return out;
+}
+function updateKnowledge(G) {
+  const t = G.t, msgs = [];
+  const here = G.pos.node, riding = G.trip && G.trip.mode === 'ride' ? G.trip.line : null;
+  const hasPhone = !G.day || !G.day.phoneLost;
+  const bat = G.day && G.day.items.includes('battery');
+  for (const e of G.evs()) {
+    if (t < e.t0 || t >= e.t1 + 30) continue;
+    const L = G.W.lines[e.line];
+    const onIt = (riding && (riding === e.line || (e.line === '*surface' && L == null))) || (here && L && L.idx[here] !== undefined) || e.line === '*all' || e.line === '*surface';
+    const k = G.known[e.id];
+    const lag = bat ? 1 : 5;
+    const noise = bat ? 0 : Math.round((G.rng() - 0.35) * 16);
+    if (!k && (onIt || e.wx)) { G.known[e.id] = { level: 'vague', at: t }; msgs.push({ kind: 'announce', e, text: '［駅の放送］' + lineName(G, e) + 'で' + (e.kind === 'crowd' ? '混雑' : '遅れ') + 'が出ています（詳細は確認中）' }); }
+    if (hasPhone && (!k || k.level === 'vague') && t >= e.t0 + lag) {
+      G.known[e.id] = { level: 'detail', at: t, estEnd: Math.max(t + 3, e.t1 + noise) };
+      msgs.push({ kind: 'notify', e, text: '［スマホ通知］' + (e.cause ? e.cause + '、' : '') + lineName(G, e) + '：' + e.label + (e.kind === 'delay' ? '（' + e.extra + '分前後の遅れ）' : '') + (e.kind === 'suspend' ? '。再開見込み ' + ts(Math.max(t + 3, e.t1 + noise)) + (bat ? '' : ' 頃（推定）') : '') });
+    }
+  }
+  return msgs;
+}
+function lineName(G, e) { return e.line === '*surface' ? '地上の各線' : e.line === '*all' ? '全線' : G.W.lines[e.line].name; }
+
+// ---------------------------------------------------------------- planner: earliest arrival (time-dependent Dijkstra)
+function plan(G, from, t0, target, opt) {
+  opt = opt || {}; const W = G.W; const evs = opt.truth ? G.evs() : knownEvents(G);
+  const night = opt.night;
+  const best = new Map(); const pq = [];
+  const push = (node, line, t, prev, leg) => { const key = node + '|' + line; if (best.has(key) && best.get(key).t <= t) return; best.set(key, { t, prev, leg, node, line }); pq.push([t, key]); };
+  push(from, opt.ctxLine || '', t0, null, null);
+  let goal = null;
+  while (pq.length) {
+    pq.sort((a, b) => a[0] - b[0]); const [t, key] = pq.shift(); const cur = best.get(key); if (!cur || cur.t < t) continue;
+    if (cur.node === target) { goal = cur; break; }
+    if (t > t0 + 400) break;
+    for (const w of W.adjWalk[cur.node] || []) {
+      if (night && w.w.a === 'motoyama' && w.w.b === 'matsudo') continue; // 徒歩救済は廃止（v0.18）: 夜は使わない
+      push(w.to, '', t + w.min, key, { mode: 'walk', from: cur.node, to: w.to, dep: t, arr: t + w.min });
+    }
+    for (const lid of W.linesAt[cur.node] || []) {
+      const L = W.lines[lid]; const i = L.idx[cur.node];
+      const tr = cur.line && cur.line !== lid ? transferMin(W, cur.node, lid) : cur.line === lid ? 1 : 0;
+      for (const dir of ['fwd', 'bwd']) {
+        const nt = nextTrain(W, L, dir, i, t + tr, evs); if (!nt) continue;
+        if (L.kind === 'bus' && opt.noBus) continue;
+        let k = i;
+        while (true) {
+          const j = nextIdx(dir, k); if (j < 0 || j >= L.stops.length) break;
+          const tk = trainTimeAt(W, L, dir, nt.d, k, evs);
+          if (segSuspended(L, dir, k, tk, evs)) break;
+          const tj = trainTimeAt(W, L, dir, nt.d, j, evs);
+          push(L.stops[j], lid, tj, key, { mode: L.kind === 'bus' ? 'bus' : 'ride', line: lid, dir, from: cur.node, to: L.stops[j], d: nt.d, dep: nt.at, arr: tj });
+          k = j;
+        }
+      }
+    }
+    for (const sh of activeShuttles(G, evs, t)) {
+      const other = sh.from === cur.node ? sh.to : sh.to === cur.node ? sh.from : null; if (!other) continue;
+      const wait = shuttleWait(G, sh, t); const arr = t + wait + sh.baseMin;
+      push(other, 'shuttle', arr, key, { mode: 'shuttle', from: cur.node, to: other, dep: t + wait, arr, sh });
+    }
+    if (opt.taxi && cur.node !== target) { const tx = taxiInfo(G, cur.node, target, t); push(target, 'taxi', t + tx.min, key, { mode: 'taxi', from: cur.node, to: target, dep: t, arr: t + tx.min, fare: tx.fare }); }
+  }
+  if (!goal) return { arr: Infinity, legs: [] };
+  const legs = []; let c = goal; while (c && c.leg) { legs.unshift(c.leg); c = best.get(c.prev); }
+  // merge consecutive legs on the same train
+  const merged = [];
+  for (const l of legs) { const p = merged[merged.length - 1]; if (p && (l.mode === 'ride' || l.mode === 'bus') && p.mode === l.mode && p.line === l.line && p.d === l.d) { p.to = l.to; p.arr = l.arr; } else merged.push(Object.assign({}, l)); }
+  return { arr: goal.t, legs: merged };
+}
+function activeShuttles(G, evs, t) { const out = []; for (const e of evs) if (e.shuttle && evActive(e, t)) out.push(Object.assign({ evId: e.id, t0: e.t0 }, e.shuttle)); return out; }
+function shuttleWait(G, sh, t) { // queue grows with time since the suspension began
+  const since = Math.max(0, t - sh.t0); const buses = 1 + Math.floor(since / 12); return Math.round(sh.headway / 2 + (buses - 1) * sh.headway);
+}
+function taxiInfo(G, from, to, t) {
+  const km = dist(G.W, from, to) * 1.3; const night = t >= 22 * 60;
+  const speed = night ? 32 : (t >= 7 * 60 && t < 9 * 60 + 30 ? 14 : 22);
+  let fare = Math.round((500 + km * 420) * (night ? 1.2 : 1) / 100) * 100;
+  if (night && to === G.cart.home.node && G.cart.taxiHome[from]) fare = G.cart.taxiHome[from];
+  return { min: Math.round(km / speed * 60 + 3), fare, km };
+}
+
+// ---------------------------------------------------------------- game object
+function newGame(net, cart, opts) {
+  opts = opts || {};
+  const seed = opts.seed ?? (Date.now() & 0x7fffffff);
+  const G = { v: 1, seed, calm: !!opts.calm, cartId: cart.id };
+  G.week = { day: 0, results: [], money: cart.weeklyBudget, stressCarry: 10, lateAny: false, spent: 0, weather: null, ledger: [] };
+  G.rngState = seed; G.known = {}; G.log = []; G.t = 0; G.pos = { node: cart.home.node }; G.trip = null;
+  G.phase = 'eve'; G.dayEvents = []; G.night = null; G.day = null;
+  return G;
+}
+function attach(G, net, cart) { // (re)attach non-serialisable parts after load
+  G.W = buildWorld(net, cart); G.cart = cart;
+  // deterministic, resumable random stream (the counter is saved with the game)
+  if (G.rngN == null) G.rngN = 0;
+  G.rng = () => { G.rngN++; return mulberry32((Math.imul(G.seed ^ 0x5bd1e995, 2654435761) ^ Math.imul(G.rngN, 0x9E3779B9)) >>> 0)(); };
+  G.evs = () => G.dayEvents;
+  if (!G.week.weather) genWeather(G);
+  return G;
+}
+function genWeather(G) {
+  const r = G.rng; const out = [];
+  for (let d = 0; d < 5; d++) {
+    if (G.calm) { out.push('sunny'); continue; }
+    out.push(pickW(r, [['sunny', 0.42], ['cloudy', 0.25], ['rain', 0.18], ['heavy', 0.05], ['wind', 0.07], ['snow', 0.03]]));
+  }
+  G.week.weather = out;
+  G.week.forecast = out.map(w => (G.calm || r() < 0.8) ? w : pickW(r, [['sunny', 1], ['cloudy', 1], ['rain', 1]]));
+}
+function save(G) { const o = {}; for (const k in G) if (!['W', 'cart', 'rng', 'evs'].includes(k)) o[k] = G[k]; return JSON.stringify(o); }
+function load(json, net, cart) { const G = JSON.parse(json); return attach(G, net, cart); }
+
+function say(G, text, kind) { G.log.push({ t: G.t, text, kind: kind || 'info' }); if (G.log.length > 60) G.log.shift(); }
+function rec(G) { // trace for barometers (night)
+  if (G.night) G.night.trace.push([G.t, Math.round(G.stress), Math.round(G.stamina)]);
+  if (G.day && !G.night) { const tr = G.day.trace; if (!tr.length || tr[tr.length - 1][0] !== G.t) tr.push([G.t, Math.round(G.stress), Math.round(G.stamina)]); }
+}
+function addMoney(G, amount, label, cat) {
+  G.week.money += amount; if (amount < 0) G.week.spent += -amount;
+  const entry = { day: G.week.day, night: !!G.night, label, amount, cat: cat || 'misc' };
+  G.week.ledger.push(entry); if (G.night) G.night.ledger.push(entry); else if (G.day) G.day.spent += Math.max(0, -amount);
+}
+
+// ---------------------------------------------------------------- prompts
+function P(title, text, options, extra) { return Object.assign({ title, text, options }, extra || {}); }
+function opt(id, label, sub, more) { return Object.assign({ id, label, sub: sub || '' }, more || {}); }
+
+function prompt(G) {
+  switch (G.phase) {
+    case 'eve': return promptEve(G);
+    case 'eveItems': return promptItems(G);
+    case 'morning': return promptMorning(G);
+    case 'forgot': return P('忘れ物に気づいた', G.day.forgot.text, [opt('back', '取りに戻る', '＋' + G.day.forgot.cost + '分'), opt('go', '諦めて進む', G.day.forgot.penalty)]);
+    case 'rain': return P('雨が降っている', '傘を持っていない。', [opt('buy', 'コンビニで傘を買う', '600円・＋2分'), opt('wet', '濡れて走る', 'ストレス＋・体調に響くかも')]);
+    case 'atNode': return promptNode(G);
+    case 'kakekomi': return P('発車ベルが鳴っている！', G.trip.kakekomi.text, [opt('dash', '駆け込む', '成功すれば1本早く乗れる。失敗するとストレス増'), opt('let', '見送る', '次は ' + ts(G.trip.kakekomi.nextAt) + ' 発')]);
+    case 'midride': return G.pendingPrompt;
+    case 'unwell': return P('体調が悪い…', '満員の車内で気分が悪くなってきた（' + G.trip.unwellCause + '）。', [opt('rest', '次の駅で降りてベンチで休む', '10分休む：体力＋10・ストレス−15'), opt('push', '無理して乗り続ける', '体力・ストレスがさらに悪化。もう一度来たら強制途中下車')]);
+    case 'final': { const b = G.finalMin || 5; return P('改札を出た', '会社まであと少し。' + ts(G.t) + '。', [opt('walk', '歩く', b + '分'), opt('run', '走る', Math.max(2, Math.round(b * 0.6)) + '分・体力−6・ストレス＋3')]); }
+    case 'theEnd': return P('THE END', G.theEnd.text, G.night ? nightEndOptions(G) : [opt('continue', 'それでも会社へ向かう', '遅刻の分数は記録される')], { banner: 'THE END' });
+    case 'dayResult': return promptDayResult(G);
+    case 'nightIntro': return promptOvertime(G);
+    case 'spot': return promptSpot(G);
+    case 'nightEnd': return P('週の評価が確定しました', '', [opt('newweek', '次の週へ', '新しい週を始める')], { screen: 'week' });
+    case 'absent': return P('欠勤', G.day.absentText || '今日は会社に辿り着けなかった。', [opt('next', '翌日へ', '')]);
+  }
+  return null;
+}
+
+// ---- 前夜
+function promptEve(G) {
+  const d = G.week.day; const fc = WEATHER[G.week.forecast[d]];
+  return P(DAYNAME[d] + '曜日の前夜', '明日の天気予報：' + fc.icon + ' ' + fc.name + '\n持ち物を2つまで選べる。まずは寝る時刻を決めよう。',
+    [opt('bed-early', '早く寝る（22:30）', '体力が多めで目覚める'), opt('bed-normal', 'いつも通り（23:30）', ''), opt('bed-late', '夜更かしする（1:00）', '体力少なめ・体調を崩しやすい')], { forecast: fc });
+}
+const ITEMS = {
+  umbrella: { name: '傘', desc: '雨の影響を受けない' },
+  battery: { name: 'モバイルバッテリー', desc: '運行情報が早く・正確に届く' },
+  clothes: { name: '着替え', desc: '汗だく到着の評価減を防ぐ' },
+  earphones: { name: 'イヤホン（音楽）', desc: '車内のストレス増加を2割減らす' },
+};
+function promptItems(G) {
+  const sel = G.eve.items; const os = [];
+  for (const k in ITEMS) os.push(opt('item-' + k, (sel.includes(k) ? '✔ ' : '　') + ITEMS[k].name, ITEMS[k].desc, { disabled: !sel.includes(k) && sel.length >= 2 }));
+  os.push(opt('sleep', '寝る', sel.length ? sel.map(k => ITEMS[k].name).join('・') + ' を持って寝る' : '何も持たずに寝る'));
+  return P('持ち物（2つまで）', '明日の予報：' + WEATHER[G.week.forecast[G.week.day]].icon + ' ' + WEATHER[G.week.forecast[G.week.day]].name, os);
+}
+function promptMorning(G) {
+  const c = G.cart.departures; const day = G.day;
+  return P(DAYNAME[G.week.day] + '曜日の朝', '天気：' + WEATHER[day.weather].icon + ' ' + WEATHER[day.weather].name + '　体調：' + COND[day.cond] + '　体力 ' + Math.round(G.stamina) + '\n出発時刻を選ぶ。早く出るほど余裕が増え、睡眠（体力）が減る。',
+    [opt('dep-early', '早めに出る（' + c.early + '）', '余裕＋・体力−8'), opt('dep-normal', 'いつも通り出る（' + c.normal + '）', '標準ルートで 8:45 着の想定'), opt('dep-late', 'ギリギリに出る（' + c.late + '）', '余裕はほぼ無い・体力＋5')]);
+}
+
+// ---- node options (the main decision screen)
+function target(G) { return G.night ? G.cart.home.node : G.cart.work.node; }
+function legFare(G, line) {
+  const L = G.W.lines[line]; if (!L) return 0; if (G.cart.via.includes(line)) return 0;
+  // 振替輸送 in effect for a suspended pass line -> free
+  for (const e of G.evs()) if (e.furikae && evActive(e, G.t) && G.cart.via.includes(e.line) && (G.W.furikae[e.line] || []).includes(line)) return 0;
+  return L.fare || 0;
+}
+function isFurikaeFree(G, line) { return !G.cart.via.includes(line) && (G.W.lines[line].fare || 0) > 0 && legFare(G, line) === 0; }
+function interesting(G, id) {
+  const W = G.W; return (W.linesAt[id] || []).length > 1 || (W.adjWalk[id] || []).length > 0 || id === G.cart.work.station || id === G.cart.home.station;
+}
+function nodeOptions(G) {
+  const W = G.W, t = G.t, here = G.pos.node, tgt = target(G), evs = knownEvents(G), out = [];
+  const night = !!G.night;
+  const evalLeg = (leg, extra) => {
+    const rest = leg.to === tgt ? { arr: leg.arr } : plan(G, leg.to, leg.arr, tgt, { night, ctxLine: leg.line || '', taxi: false });
+    return Object.assign({ leg, eta: rest.arr }, extra || {});
+  };
+  // rides
+  for (const lid of W.linesAt[here] || []) {
+    const L = W.lines[lid]; const i = L.idx[here];
+    const tr = G.pos.line && G.pos.line !== lid ? transferMin(W, here, lid) : 0;
+    for (const dir of ['fwd', 'bwd']) {
+      const nt = nextTrain(W, L, dir, i, t + tr, evs); if (!nt) continue;
+      let k = i; const dests = [];
+      while (true) {
+        const j = nextIdx(dir, k); if (j < 0 || j >= L.stops.length) break;
+        if (segSuspended(L, dir, k, trainTimeAt(W, L, dir, nt.d, k, evs), evs)) break;
+        k = j; const sid = L.stops[k];
+        if (interesting(G, sid) || j === 0 || j === L.stops.length - 1) dests.push(k);
+      }
+      const termName = W.st[L.stops[dir === 'fwd' ? L.stops.length - 1 : 0]].name;
+      for (const k2 of dests) {
+        const sid = L.stops[k2];
+        const leg = { mode: L.kind === 'bus' ? 'bus' : 'ride', line: lid, dir, from: here, to: sid, fromIdx: i, toIdx: k2, d: nt.d, dep: nt.at, arr: trainTimeAt(W, L, dir, nt.d, k2, evs) };
+        const crowd = crowdAt(G, L, dir, nt.at);
+        out.push(evalLeg(leg, { crowd, fare: legFare(G, lid), term: termName }));
+      }
+    }
+  }
+  // walks
+  for (const w of W.adjWalk[here] || []) {
+    if (night && w.w.a === 'motoyama' && w.w.b === 'matsudo') continue;
+    const leg = { mode: 'walk', from: here, to: w.to, dep: t, arr: t + w.min, min: w.min, note: w.w.note };
+    out.push(evalLeg(leg, { fare: 0 }));
+  }
+  // shuttles (振替バス)
+  for (const sh of activeShuttles(G, evs, t)) {
+    const other = sh.from === here ? sh.to : sh.to === here ? sh.from : null; if (!other) continue;
+    const wait = shuttleWait(G, sh, t);
+    out.push(evalLeg({ mode: 'shuttle', from: here, to: other, dep: t + wait, arr: t + wait + sh.baseMin, sh, wait }, { fare: 0, jam: sh.jamRisk }));
+    out.push(evalLeg({ mode: 'shuttle', from: here, to: other, dep: t + 6 + Math.round(sh.headway / 2), arr: t + 6 + Math.round(sh.headway / 2) + sh.baseMin - 2, sh, wait: Math.round(sh.headway / 2), backdoor: true }, { fare: 0, jam: sh.jamRisk * 0.8 }));
+  }
+  return out;
+}
+function legLabel(G, o) {
+  const W = G.W, l = o.leg;
+  if (l.mode === 'ride' || l.mode === 'bus') {
+    const L = W.lines[l.line];
+    return (l.mode === 'bus' ? '🚌 ' : '') + L.name + '　' + W.st[l.to].name + 'まで';
+  }
+  if (l.mode === 'walk') return '🚶 ' + W.st[l.to].name + 'まで歩く';
+  if (l.mode === 'shuttle') return '🚌 振替バス　' + W.st[l.to].name + 'まで' + (l.backdoor ? '（1区間歩いて空いた停留所から）' : '');
+  if (l.mode === 'taxi') return '🚕 タクシー　' + W.st[l.to].name + 'まで';
+  return '?';
+}
+function legSub(G, o) {
+  const l = o.leg; const W = G.W; const parts = [];
+  if (l.mode === 'ride' || l.mode === 'bus') {
+    parts.push(ts(l.dep) + '発→' + ts(l.arr) + '着'); parts.push('混雑' + o.crowd + '%');
+    const kn = knownEvents(G).filter(e => lineMatches(e, W.lines[l.line]) && e.kind !== 'crowd');
+    if (kn.length) parts.push('⚠' + kn.map(e => e.short || e.label).join('・'));
+  } else if (l.mode === 'walk') parts.push(l.min + '分' + (l.note ? '（' + l.note + '）' : ''));
+  else if (l.mode === 'shuttle') { parts.push('列 約' + l.wait + '分待ち・乗車' + l.sh.baseMin + '分〜'); parts.push(o.jam > 0.3 ? '渋滞の恐れ：高' : '渋滞の恐れあり'); }
+  else if (l.mode === 'taxi') parts.push('約' + (l.arr - l.dep) + '分・' + l.fare.toLocaleString() + '円');
+  if (o.fare > 0) parts.push('運賃' + o.fare + '円'); else if ((l.mode === 'ride' || l.mode === 'bus') && isFurikaeFree(G, l.line)) parts.push('振替：運賃0円');
+  if (isFinite(o.eta)) parts.push((G.night ? '帰宅予測 ' : '到着予測 ') + ts(o.eta)); else parts.push(G.night ? '終電に届かない' : '到着見込みなし');
+  return parts.join('・');
+}
+function standardNext(G) { // next leg of the pass (standard) route from here, if any
+  for (const s of G.cart.standardRoute) {
+    if (G.night) continue;
+    if (s.walk && s.walk[0] === G.pos.node) return { mode: 'walk', to: s.walk[1] };
+    if (s.line && s.from === G.pos.node) return { mode: 'ride', line: s.line, to: s.to };
+  }
+  if (G.night) { // reverse of the standard route
+    const r = G.cart.standardRoute.slice().reverse();
+    for (const s of r) { if (s.walk && s.walk[1] === G.pos.node) return { mode: 'walk', to: s.walk[0] }; if (s.line && s.to === G.pos.node) return { mode: 'ride', line: s.line, to: s.from }; }
+  }
+  return null;
+}
+function promptNode(G) {
+  const W = G.W, here = G.pos.node; const st = W.st[here];
+  let os = nodeOptions(G);
+  const std = standardNext(G);
+  os.forEach(o => { o.std = !!(std && o.leg.mode === std.mode && o.leg.to === std.to && (!std.line || o.leg.line === std.line)); });
+  // keep the best options; always keep the pass-route option
+  os.sort((a, b) => (a.eta - b.eta) || (a.leg.arr - b.leg.arr));
+  const seen = new Set(); const picked = [];
+  for (const o of os) { const key = o.leg.mode + o.leg.line + o.leg.to + (o.leg.backdoor ? 'b' : ''); if (seen.has(key)) continue; seen.add(key); if (picked.length < 6 || o.std || o.leg.mode === 'shuttle') picked.push(o); }
+  G.nodeOpts = picked;
+  const list = picked.map((o, k) => opt('leg-' + k, (o.std ? '★ ' : '') + legLabel(G, o), legSub(G, o), { std: o.std, eta: o.eta }));
+  // taxi
+  const tgt = target(G);
+  if (here !== tgt) {
+    const tx = taxiInfo(G, here, tgt, G.t);
+    const can = G.week.money >= tx.fare;
+    list.push(opt('taxi', '🚕 タクシーで' + W.st[tgt].name + 'へ', '約' + tx.min + '分・' + tx.fare.toLocaleString() + '円・' + (G.night ? '帰宅 ' : '到着 ') + ts(G.t + tx.min) + (can ? '' : '（所持金不足）'), { disabled: !can }));
+  }
+  // night: detour spots at this station
+  if (G.night) for (const sp of G.cart.night.spots) if (sp.station === here) {
+    const ty = W.spotTypes[sp.type]; const open = G.t + 30 <= tm(sp.close);
+    list.push(opt('spot-' + sp.id, '🍺 ' + sp.name + 'に寄る', '30分・' + ty.price + '円・' + spotEffect(ty) + (open ? '' : '（閉店間際）'), { disabled: !open || G.week.money < ty.price }));
+  }
+  if (G.night) {
+    // the stay-or-go margin is the core info of the night
+  }
+  if (!G.night && hasPendingInfo(G)) list.push(opt('wait', '様子を見る（3分）', '情報の続報を待つ'));
+  if (G.night) list.push(opt('stand', (G.night.standPref ? '✔ ' : '　') + '車内では立っている（眠気対策）', G.night.standPref ? '座らずに乗る：乗り過ごしにくい代わりに少し疲れる' : '座れたら座る：乗り過ごし（DEAD END）に注意'));
+  const info = nodeInfo(G);
+  return P(st.name, info, list, { node: here });
+}
+function spotEffect(ty) { const p = []; if (ty.stress) p.push('ストレス' + ty.stress); if (ty.stamina) p.push('体力' + (ty.stamina > 0 ? '＋' : '') + ty.stamina); if (ty.sleepy < 1) p.push('乗り過ごしにくくなる'); return p.join('・'); }
+function hasPendingInfo(G) { for (const id in G.known) if (G.known[id].level === 'vague') return true; return false; }
+function nodeInfo(G) {
+  const lines = [];
+  if (G.night) {
+    const m = G.night.margin; lines.push(isFinite(m) ? '自宅までの最終接続まで あと' + m + '分' : '最終接続はもう無い');
+  } else {
+    const best = plan(G, G.pos.node, G.t, target(G), {});
+    lines.push('9:00 まで あと' + (9 * 60 - G.t) + '分　電車での最速予測 ' + (isFinite(best.arr) ? ts(best.arr) : '—'));
+  }
+  return lines.join('\n');
+}
+
+// ---- overtime / spots / night end
+function promptOvertime(G) {
+  const n = G.cart.night;
+  if (G.week.lateAny) { const f = n.forcedOvertime; return P('金曜日の夕方', '今週は遅刻があった。挽回残業が入った。', [opt('ot-' + f.id, f.label + '（退勤 ' + f.leave + '）', '残業代＋' + f.pay.toLocaleString() + '円・寄り道はほぼ無理')]); }
+  return P('金曜日の夕方', '定時で上がれるか。退勤時刻を決める。', n.overtime.map(o => opt('ot-' + o.id, o.label + '（退勤 ' + o.leave + '）', o.pay ? '残業代＋' + o.pay.toLocaleString() + '円' + (o.eval ? '・週評価にプラス' : '') : '終電まで余裕たっぷり')));
+}
+function promptSpot(G) {
+  const sp = G.night.inSpot; const ty = G.W.spotTypes[sp.type];
+  const open = G.t + 30 <= tm(sp.close);
+  return P(sp.name, ts(G.t) + '。' + (isFinite(G.night.margin) ? '最終接続まで あと' + G.night.margin + '分' : '最終接続はもう無い'),
+    [opt('stay', 'もう30分いる', ty.price + '円・' + spotEffect(ty), { disabled: !open || G.week.money < ty.price }), opt('leave', '店を出る', '')]);
+}
+function nightEndOptions(G) {
+  const here = G.pos.node; const tx = taxiInfo(G, here, G.cart.home.node, G.t);
+  const cap = G.cart.night.capsule; const capHere = cap.stations.includes(here);
+  const canTaxi = G.week.money >= tx.fare;
+  const capCost = cap.price;
+  return [opt('end-taxi', 'タクシーで帰宅', '約' + tx.fare.toLocaleString() + '円・帰宅 ' + ts(G.t + tx.min) + '頃（高額だが今夜のうちに帰れる）' + (canTaxi ? '' : '（所持金不足）'), { disabled: !canTaxi }),
+    opt('end-capsule', 'カプセルホテルで一泊', '約' + capCost.toLocaleString() + '円' + (capHere ? '' : '（近くの店まで歩く）') + '・体力は回復するが帰宅できなかった扱い' + (G.week.money < capCost ? '（不足分は立て替え）' : ''))];
+}
+function promptDayResult(G) {
+  const r = G.week.results[G.week.results.length - 1];
+  const next = G.week.day < 4 ? [opt('next', '翌日へ', DAYNAME[G.week.day + 1] + '曜日の前夜へ')] : (r.judge === 'absent' ? [opt('weekend', '週の評価へ', '金曜は欠勤のため帰宅編は発生しない')] : [opt('night', '金曜の夜へ（帰宅編）', '終電サバイバル')]);
+  return P(DAYNAME[r.day] + '曜日の結果', '', next, { screen: 'day', result: r });
+}
+
+// ---------------------------------------------------------------- actions
+function choose(G, id) {
+  const ph = G.phase;
+  if (ph === 'eve') { G.eve = { bed: id.replace('bed-', ''), items: [] }; G.phase = 'eveItems'; return; }
+  if (ph === 'eveItems') {
+    if (id.startsWith('item-')) { const k = id.slice(5); const a = G.eve.items; const i = a.indexOf(k); if (i >= 0) a.splice(i, 1); else if (a.length < 2) a.push(k); return; }
+    if (id === 'sleep') return startDay(G);
+  }
+  if (ph === 'morning') {
+    const which = id.replace('dep-', ''); G.day.depChoice = which;
+    G.t = tm(G.cart.departures[which]);
+    if (which === 'early') G.stamina -= 8; if (which === 'late') G.stamina += 5;
+    G.stamina = clamp(G.stamina, 5, 100);
+    say(G, '家を出た。'); G.day.departAt = G.t;
+    G.pos = { node: G.cart.home.node };
+    if (G.day.forgot && !G.calm) { G.phase = 'forgot'; return; }
+    return afterDeparture(G);
+  }
+  if (ph === 'forgot') {
+    const f = G.day.forgot;
+    if (id === 'back') { G.t += f.cost; G.stamina -= 3; say(G, f.item + 'を取りに戻った（＋' + f.cost + '分）。'); }
+    else { say(G, f.item + 'は諦めた。'); if (f.item === 'スマホ') G.day.phoneLost = true; if (f.item === '社員証') G.day.badge = true; if (f.item === '傘') G.day.items = G.day.items.filter(x => x !== 'umbrella'); }
+    G.day.forgot = null; return afterDeparture(G);
+  }
+  if (ph === 'rain') {
+    if (id === 'buy') { addMoney(G, -600, 'コンビニの傘', 'buy'); G.t += 2; G.day.items.push('umbrella'); say(G, 'コンビニで傘を買った。'); }
+    else { G.stress += 8; G.day.wet = true; say(G, '濡れながら駅へ走った。'); }
+    G.phase = 'atNode'; return enterNode(G);
+  }
+  if (ph === 'atNode') return chooseNode(G, id);
+  if (ph === 'kakekomi') return chooseKakekomi(G, id);
+  if (ph === 'midride') return chooseMid(G, id);
+  if (ph === 'unwell') return chooseUnwell(G, id);
+  if (ph === 'final') {
+    const run = id === 'run'; const base = G.finalMin || 5; const m = run ? Math.max(2, Math.round(base * 0.6)) : base;
+    if (run) { G.stamina -= 6; G.stress += 3; G.day.ran = true; }
+    G.trip = { mode: 'walk', from: G.cart.work.station, to: G.cart.work.node, dep: G.t, arr: G.t + m, final: true };
+    G.phase = 'moving'; return;
+  }
+  if (ph === 'theEnd') {
+    if (!G.night) { G.phase = 'atNode'; return; }
+    return chooseNightEnd(G, id);
+  }
+  if (ph === 'dayResult') {
+    if (id === 'next') { G.week.day++; G.phase = 'eve'; G.day = null; return; }
+    if (id === 'night') return startNight(G);
+    if (id === 'weekend') { finishWeek(G, null); return; }
+  }
+  if (ph === 'absent') { endDay(G, 'absent'); return; }
+  if (ph === 'nightIntro') return chooseOvertime(G, id);
+  if (ph === 'spot') return chooseSpot(G, id);
+  if (ph === 'nightEnd' && id === 'newweek') { const seed = (G.seed * 31 + 7) & 0x7fffffff; const calm = G.calm; const net = G.W.net, cart = G.cart; const NG = attach(newGame(net, cart, { seed, calm }), net, cart); Object.keys(G).forEach(k => delete G[k]); Object.assign(G, NG); return; }
+}
+function startDay(G) {
+  const d = G.week.day;
+  const bed = G.eve.bed; const stressIn = G.week.stressCarry;
+  let score = (bed === 'early' ? 1 : bed === 'late' ? -1 : 0) + (stressIn < 30 ? 1 : stressIn > 60 ? -1 : 0) + (G.rng() < 0.25 ? -1 : G.rng() < 0.2 ? 1 : 0);
+  if (G.week.wetYesterday) score -= 1;
+  if (G.calm) score = 1;
+  const cond = score >= 1 ? 2 : score <= -1 ? 0 : 1;
+  G.day = { idx: d, weather: G.week.weather[d], items: G.eve.items.slice(), bed, cond, trace: [], spent: 0, warned: false, theEnd: false, fare: 0, events: [] };
+  G.stamina = (bed === 'early' ? 92 : bed === 'late' ? 66 : 82) - (cond === 0 ? 15 : 0) + (cond === 2 ? 4 : 0);
+  G.stress = stressIn;
+  G.known = {}; G.dayEvents = rollMorningEvents(G, d);
+  // 忘れ物 (spec: both choices hurt)
+  if (G.rng() < 0.1) { const it = pickW(G.rng, [['スマホ', 2], ['社員証', 2], ['傘', G.day.items.includes('umbrella') ? 2 : 0]]); G.day.forgot = { item: it, cost: 7, text: '駅へ向かう途中で' + it + 'を家に忘れたことに気づいた。', penalty: it === 'スマホ' ? '今日は運行情報の通知が届かない' : it === '社員証' ? '出社後に手続きが要る（評価減）' : '雨に備えられない' }; }
+  G.phase = 'morning';
+}
+function afterDeparture(G) {
+  const rainy = ['rain', 'heavy', 'snow'].includes(G.day.weather);
+  if (rainy && !G.day.items.includes('umbrella')) { G.phase = 'rain'; return; }
+  G.phase = 'atNode'; enterNode(G);
+}
+function enterNode(G) {
+  // arriving at a decision point: knowledge, THE END check, margin, autosave hook
+  for (const m of updateKnowledge(G)) say(G, m.text, m.kind);
+  if (G.pos.node === target(G)) return arriveTarget(G);
+  if (G.night) {
+    G.night.margin = nightMargin(G);
+    if (!isFinite(G.night.margin) || G.night.margin < 0) { triggerTheEnd(G, G.W.st[G.pos.node].name + 'で最終接続を逃した。もう電車では帰れない。'); return; }
+    if (G.night.margin <= 20 && !G.night.warned) { G.night.warned = true; say(G, '⚠ 最終接続まで あと' + G.night.margin + '分！', 'warn'); }
+  } else if (!G.day.theEnd) {
+    const best = plan(G, G.pos.node, G.t, target(G), { taxi: true, truth: true });
+    const kb = plan(G, G.pos.node, G.t, target(G), { taxi: true });
+    if (kb.arr > 8 * 60 + 52 && !G.day.warned) { G.day.warned = true; say(G, '⚠ このままでは遅刻の恐れ（最速 ' + (isFinite(kb.arr) ? ts(kb.arr) : '—') + '）', 'warn'); }
+    else if (best.arr > 9 * 60 && G.day.warned) { triggerTheEnd(G, '遅刻が確定した。もう 9:00 には間に合わない。'); return; }
+  }
+  G.phase = 'atNode';
+}
+function nightMargin(G) { // latest departure from here that still reaches home by rail, minus now
+  const here = G.pos.node, home = G.cart.home.node;
+  const ok = (t) => isFinite(plan(G, here, t, home, { night: true, truth: true, noBus: false }).arr);
+  if (!ok(G.t)) return -Infinity;
+  let lo = G.t, hi = G.t + 360; if (ok(hi)) return 360;
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (ok(mid)) lo = mid; else hi = mid; }
+  return lo - G.t;
+}
+function triggerTheEnd(G, text) {
+  if (G.night) {
+    G.night.theEnd = true; G.night.missedAt = G.pos.node;
+    const here = G.pos.node, home = G.cart.home.node; const ok = (t) => isFinite(plan(G, here, t, home, { night: true, truth: true }).arr);
+    let lo = G.t - 240, hi = G.t; if (ok(lo)) { while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (ok(mid)) lo = mid; else hi = mid; } G.night.missedBy = G.t - lo; }
+  } else G.day.theEnd = true;
+  G.theEnd = { text }; G.phase = 'theEnd'; say(G, 'THE END — ' + text, 'end');
+}
+function chooseNode(G, id) {
+  if (id === 'stand') { G.night.standPref = !G.night.standPref; return; }
+  if (id === 'wait') { G.trip = { mode: 'wait', dep: G.t, arr: G.t + 3 }; G.phase = 'moving'; return; }
+  if (id === 'taxi') {
+    const tgt = target(G); const tx = taxiInfo(G, G.pos.node, tgt, G.t);
+    addMoney(G, -tx.fare, 'タクシー（' + G.W.st[G.pos.node].name + '→' + G.W.st[tgt].name + '）', 'taxi');
+    G.trip = { mode: 'taxi', from: G.pos.node, to: tgt, dep: G.t, arr: G.t + tx.min }; G.phase = 'moving';
+    if (G.night) { G.night.taxi = true; G.night.decisions.push({ kind: 'taxi', text: G.W.st[G.pos.node].name + 'からのタクシー', w: 3 }); }
+    return;
+  }
+  if (id.startsWith('spot-')) { const sp = G.cart.night.spots.find(s => 'spot-' + s.id === id); G.night.inSpot = sp; G.night.spotStart = G.t; G.night.stressBeforeSpot = G.stress; return chooseSpot(G, 'stay'); }
+  const o = G.nodeOpts[Number(id.slice(4))]; const leg = o.leg;
+  if (G.night && leg.mode === 'ride' && G.night) G.night.standing = false;
+  G.decisionCount = (G.decisionCount || 0) + 1;
+  if (leg.mode === 'walk') { G.trip = { mode: 'walk', from: leg.from, to: leg.to, dep: G.t, arr: G.t + leg.min }; G.phase = 'moving'; if (leg.to === G.cart.work.node) { G.phase = 'final'; G.finalMin = leg.min; } return; }
+  if (leg.mode === 'shuttle') {
+    G.trip = { mode: 'shuttle', from: leg.from, to: leg.to, dep: leg.dep, arr: leg.arr, sh: leg.sh, backdoor: leg.backdoor, jam: null }; G.phase = 'moving';
+    if (leg.backdoor) { G.stamina -= 4; say(G, '1区間歩いて、列の短い停留所へ向かった。'); }
+    else say(G, '振替バスの列に並んだ（約' + leg.wait + '分待ち）。');
+    return;
+  }
+  // ride / bus
+  const L = G.W.lines[leg.line];
+  const fare = legFare(G, leg.line);
+  const tr = G.pos.line && G.pos.line !== leg.line ? transferMin(G.W, G.pos.node, leg.line) : 0;
+  G.trip = { mode: leg.mode, line: leg.line, dir: leg.dir, from: leg.from, to: leg.to, fromIdx: L.idx[leg.from], toIdx: L.idx[leg.to], cur: L.idx[leg.from], platformAt: G.t + tr, d: leg.d, boarded: false, fare, fareLabel: L.name };
+  // 駆け込み乗車の誘惑: a train is leaving right as we reach the platform
+  const evs = G.evs(); const pv = prevTrain(G.W, L, leg.dir, L.idx[leg.from], G.t + tr + 1.01, evs);
+  if (pv && pv.at >= G.t + tr && pv.at < G.t + tr + 1.01 && pv.d !== leg.d && L.kind === 'rail' && !G.calm) {
+    G.trip.kakekomi = { d: pv.d, text: L.name + '（' + ts(pv.at) + '発）のドアが閉まりかけている。', nextAt: leg.dep };
+    G.phase = 'kakekomi'; return;
+  }
+  G.phase = 'moving';
+}
+function chooseKakekomi(G, id) {
+  const tr = G.trip;
+  if (id === 'dash') {
+    const r = G.rng();
+    if (r < 0.62) { tr.d = tr.kakekomi.d; tr.platformAt = G.t; G.stress += 2; say(G, '駆け込み成功！ 1本早い電車に乗れた。'); }
+    else if (r < 0.9) { G.stress += 8; say(G, '駆け込み失敗。目の前でドアが閉まった（ストレス＋8）。'); }
+    else { G.stress += 12; G.stamina -= 3; const L = G.W.lines[tr.line]; const nt = nextTrain(G.W, L, tr.dir, tr.cur, nextTrainAfter(G, tr) + 0.5, G.evs()); if (nt) tr.d = nt.d; say(G, 'ドアに挟まれた！ 駅員に注意され、さらに1本遅れた。'); }
+  } else say(G, '駆け込まずに見送った。');
+  tr.kakekomi = null; G.phase = 'moving';
+}
+function nextTrainAfter(G, tr) { const L = G.W.lines[tr.line]; return trainTimeAt(G.W, L, tr.dir, tr.d, tr.cur, G.evs()); }
+function chooseMid(G, id) {
+  const pp = G.pendingPrompt; G.pendingPrompt = null;
+  if (pp.kind === 'alightAsk') {
+    if (id === 'alight') { alightHere(G, '途中の' + G.W.st[G.pos.node].name + 'で降りた。'); return; }
+    G.phase = 'moving'; return;
+  }
+  if (pp.kind === 'overshoot') { G.phase = 'atNode'; enterNode(G); return; }
+  if (pp.kind === 'forcedOff') { alightHere(G, pp.after); return; }
+  G.phase = 'moving';
+}
+function chooseUnwell(G, id) {
+  const tr = G.trip;
+  if (id === 'rest') { tr.restAtNext = true; say(G, '次の駅で降りて休むことにした。'); }
+  else { G.stamina -= 8; G.stress += 6; tr.pushedOn = (tr.pushedOn || 0) + 1; say(G, '無理して乗り続ける…'); }
+  G.phase = 'moving';
+}
+function chooseOvertime(G, id) {
+  const n = G.cart.night; const o = n.overtime.find(x => 'ot-' + x.id === id) || n.forcedOvertime;
+  G.night.overtime = o; G.t = tm(o.leave);
+  if (o.pay) { addMoney(G, o.pay, '残業代（' + o.label + '）', 'income'); }
+  G.night.decisions.push({ kind: 'overtime', text: o.label, w: o.id === 'teiji' ? 0 : 1, mins: tm(o.leave) - 18 * 60 });
+  say(G, '退勤。会社を出た。');
+  G.pos = { node: G.cart.work.node }; rec(G);
+  G.trip = { mode: 'walk', from: G.cart.work.node, to: G.cart.work.station, dep: G.t, arr: G.t + 5 }; G.phase = 'moving';
+}
+function chooseSpot(G, id) {
+  const sp = G.night.inSpot; const ty = G.W.spotTypes[sp.type];
+  if (id === 'leave') {
+    const dS = Math.round(G.stress - G.night.stressBeforeSpot); const mins = G.t - G.night.spotStart;
+    G.night.spots.push({ id: sp.id, name: sp.name, mins, dStress: dS });
+    G.night.decisions.push({ kind: 'spot', text: sp.name, w: Math.abs(dS) / 10, dStress: dS, mins });
+    say(G, sp.name + 'を出た（' + mins + '分）。'); G.night.inSpot = null; G.phase = 'atNode'; enterNode(G); return;
+  }
+  addMoney(G, -ty.price, sp.name + '（30分）', 'spot');
+  G.trip = { mode: 'spot', dep: G.t, arr: G.t + 30, spot: sp }; G.phase = 'moving';
+  if (sp.type === 'cafe') G.night.cafe = true; if (sp.type === 'tachinomi') G.night.drinks = (G.night.drinks || 0) + 1;
+  say(G, sp.name + 'に入った。');
+}
+function chooseNightEnd(G, id) {
+  const here = G.pos.node, home = G.cart.home.node;
+  if (id === 'end-taxi') {
+    const tx = taxiInfo(G, here, home, G.t); addMoney(G, -tx.fare, '深夜タクシー（' + G.W.st[here].name + '→自宅）', 'taxi');
+    G.night.rescue = 'taxi'; G.night.decisions.push({ kind: 'rescue', text: '深夜タクシー', w: 4 });
+    G.trip = { mode: 'taxi', from: here, to: home, dep: G.t, arr: G.t + tx.min }; G.phase = 'moving'; return;
+  }
+  if (id === 'end-capsule') {
+    const cap = G.cart.night.capsule; const walk = cap.stations.includes(here) ? 0 : 10;
+    addMoney(G, -cap.price, 'カプセルホテル（' + G.W.st[here].name + '）', 'capsule');
+    G.night.rescue = 'capsule'; G.t += walk; G.stamina = clamp(G.stamina + 40, 0, 100); G.stress = clamp(G.stress - 10, 0, 100); rec(G);
+    say(G, 'カプセルホテルで一泊した。体力は回復したが、今夜は帰れなかった。');
+    G.night.homeAt = 30 * 60 + 30 + Math.round(dist(G.W, here, home) * 3); // next morning ~6:30+
+    G.night.decisions.push({ kind: 'rescue', text: 'カプセルホテル', w: 4 });
+    finishWeek(G, 'capsule'); return;
+  }
+}
+
+// ---- night
+function startNight(G) {
+  G.night = { trace: [], ledger: [], decisions: [], spots: [], margin: Infinity, warned: false, theEnd: false, rescue: null, taxi: false, homeAt: null, startStress: G.stress, startStamina: G.stamina };
+  G.known = {}; G.dayEvents = rollNightEvents(G); G.phase = 'nightIntro';
+  G.stamina = clamp(G.stamina - 10, 5, 100); // a day's work
+}
+function arriveTarget(G) {
+  if (G.night) {
+    G.night.homeAt = G.t; say(G, '帰宅した。'); finishWeek(G, G.night.rescue || 'home'); return;
+  }
+  G.day.arriveAt = G.t; endDay(G, null);
+}
+function endDay(G, forced) {
+  const day = G.day, a = day.arriveAt;
+  let judge = forced || (a <= 8 * 60 + 55 ? 'ontime' : a <= 9 * 60 ? 'slide' : 'late');
+  const late = judge === 'late' ? a - 9 * 60 : 0;
+  if (judge === 'late' || judge === 'absent') G.week.lateAny = G.week.lateAny || judge === 'late';
+  const sweaty = (day.ran || G.stamina < 30) && !day.items.includes('clothes');
+  const r = { day: day.idx, weather: day.weather, judge, arrive: a, late, stamina: Math.round(G.stamina), stress: Math.round(G.stress), spent: day.spent,
+    cond: COND[day.cond], comment: dayComment(judge, G.stamina, G.stress, sweaty, day), sweaty, badge: !!day.badge, wet: !!day.wet, theEnd: !!day.theEnd, departAt: day.departAt, depChoice: day.depChoice };
+  G.week.results.push(r);
+  G.week.stressCarry = Math.round(G.stress * 0.5);
+  G.week.wetYesterday = !!day.wet && !day.items.includes('umbrella');
+  G.phase = 'dayResult';
+}
+function dayComment(j, sta, str, sweaty, day) {
+  if (j === 'absent') return '欠勤・今日は撤退';
+  const worn = sta < 35 || str >= 70, cool = sta >= 60 && str < 40;
+  if (j === 'ontime') return cool ? '定時・涼しい顔' : worn ? '定時・満身創痍' : sweaty ? '定時・汗だく' : '定時・まずまず';
+  if (j === 'slide') return worn ? '滑り込み・肩で息をしながら' : '滑り込み・ギリギリの読み勝ち';
+  return cool ? '遅刻・しかし涼しい顔' : worn ? '遅刻・心も遅延' : '遅刻・次は挽回する';
+}
+function finishWeek(G, outcome) {
+  const W = G.week; const n = G.night;
+  let pts = 0;
+  for (const r of W.results) { pts += r.judge === 'ontime' ? 3 : r.judge === 'slide' ? 2 : r.judge === 'late' ? -Math.min(3, Math.ceil(r.late / 10)) : -3; if (r.sweaty) pts -= 0.5; if (r.badge) pts -= 1; }
+  const lateMin = W.results.reduce((a, r) => a + r.late, 0);
+  let nightPts = 0;
+  if (n) {
+    if (outcome === 'home') nightPts += 3; if (outcome === 'taxi') nightPts -= 2; if (outcome === 'capsule') nightPts -= 4;
+    const relief = n.spots.reduce((a, s) => a + Math.max(0, -s.dStress), 0);
+    if (outcome === 'home' && relief >= 20) nightPts += 2; // 上手く遊んで上手く帰った
+    if (n.overtime && n.overtime.eval) nightPts += 1;
+  }
+  pts += nightPts;
+  const endStress = Math.round(G.stress); pts -= endStress >= 70 ? 2 : endStress >= 45 ? 1 : 0;
+  pts -= Math.floor(W.spent / 5000);
+  const rank = pts >= 18 ? 'S' : pts >= 14 ? 'A' : pts >= 9 ? 'B' : pts >= 4 ? 'C' : 'D';
+  W.final = { rank, pts: Math.round(pts * 10) / 10, lateMin, ontime: W.results.filter(r => r.judge === 'ontime').length, outcome, endStress, spent: W.spent };
+  if (n) W.final.night = nightSummary(G, outcome);
+  G.phase = 'nightEnd';
+}
+function nightSummary(G, outcome) {
+  const n = G.night; const inc = n.ledger.filter(x => x.amount > 0).reduce((a, x) => a + x.amount, 0); const out = n.ledger.filter(x => x.amount < 0).reduce((a, x) => a + x.amount, 0);
+  // margin: minutes to spare vs the last connection (positive) or minutes missed (negative)
+  let marginText = '';
+  if (outcome === 'home') { const lastDep = G.night.bottleneckMargin; marginText = lastDep != null ? (lastDep === 0 ? '最終接続（' + G.cart.night.bottleneck.dep + '発）にギリギリ乗れた' : '最終接続（' + G.cart.night.bottleneck.dep + '発）まで あと' + hm(lastDep) + 'の余裕で乗れた') : ''; }
+  else if (n.missedBy != null) marginText = '最終接続を ' + n.missedBy + '分差で逃した';
+  return { income: inc, expense: Math.abs(out), net: inc + out, ledger: groupLedger(n.ledger), trace: n.trace.slice(), homeAt: n.homeAt, outcome, marginText, hitokoto: hitokoto(G, outcome), spots: n.spots.slice(), overtime: n.overtime && n.overtime.label };
+}
+function groupLedger(list) {
+  const out = [];
+  for (const e of list) { const p = out[out.length - 1]; if (p && p.label === e.label) { p.amount += e.amount; p.n++; } else out.push(Object.assign({ n: 1 }, e)); }
+  return out.map(e => Object.assign({}, e, { label: e.n > 1 ? e.label.replace('（30分）', '') + '（30分×' + e.n + '）' : e.label }));
+}
+function hitokoto(G, outcome) {
+  const n = G.night; const ds = n.decisions;
+  const ot = ds.find(d => d.kind === 'overtime');
+  const spot = ds.filter(d => d.kind === 'spot').sort((a, b) => a.dStress - b.dStress)[0];
+  const area = (s) => s.text.replace(/の.*$/, '');
+  if (outcome === 'capsule' || outcome === 'taxi') {
+    const longSpot = ds.filter(d => d.kind === 'spot').sort((a, b) => b.mins - a.mins)[0];
+    if (longSpot && longSpot.mins >= 60) return area(longSpot) + 'の長居が裏目';
+    if (ot && ot.mins > 0) return '残業' + ot.mins + '分が裏目';
+    if (n.sleptPast) return 'うたた寝の乗り過ごしが命取り';
+    return '最終接続の読み違いが効いた';
+  }
+  if (n.sleptPast) return '乗り過ごしからの立て直しが効いた';
+  if (spot && spot.dStress <= -20) return area(spot) + 'の' + G.W.spotTypes[G.cart.night.spots.find(s => s.name === spot.text).type].name.replace(/／.*/, '') + 'が効いた';
+  if (n.bottleneckMargin != null && n.bottleneckMargin <= 5) return '最後の乗り継ぎ、' + n.bottleneckMargin + '分差の読み勝ち';
+  if (ot && ot.mins >= 150) return '残業代を取って、きっちり帰った';
+  return 'まっすぐ帰るのが一番効いた';
+}
+
+// ---------------------------------------------------------------- movement (one game minute per tick)
+function alightHere(G, text) {
+  const tr = G.trip; G.pos = { node: G.W.lines[tr.line] ? G.W.lines[tr.line].stops[tr.cur] : tr.to, line: tr.line };
+  if (text) say(G, text);
+  G.trip = null; G.phase = 'atNode'; enterNode(G);
+}
+function tickRates(G, crowd, riding) {
+  let [s, p] = riding ? crowdRates(crowd) : [0, 0];
+  if (G.day && G.day.items.includes('earphones')) s *= 0.8;
+  if (G.day && G.day.cond === 0) p *= 1.4;
+  G.stress = clamp(G.stress + s, 0, 100); G.stamina = clamp(G.stamina - p, 0, 100);
+}
+function tick(G) { // returns list of {type,...} visual cues
+  if (G.phase !== 'moving') return [];
+  const cues = []; const tr = G.trip; const W = G.W;
+  G.t += 1;
+  for (const m of updateKnowledge(G)) { say(G, m.text, m.kind); cues.push({ type: 'info', kind: m.kind }); }
+  if (tr.mode === 'walk' || tr.mode === 'taxi' || tr.mode === 'wait') {
+    if (tr.mode === 'walk') { G.stamina = clamp(G.stamina - 0.12, 0, 100); if (G.t % 2 === 0) cues.push({ type: 'step' }); }
+    if (G.t >= tr.arr) {
+      if (tr.mode === 'wait') { G.trip = null; G.phase = 'atNode'; enterNode(G); return cues; }
+      G.pos = { node: tr.to }; G.trip = null;
+      if (tr.final) { G.phase = 'atNode'; arriveTarget(G); cues.push({ type: 'arrive' }); return cues; }
+      G.phase = 'atNode'; if (tr.mode === 'taxi' && G.night && tr.to === G.cart.home.node) { G.night.homeAt = G.t; finishWeek(G, G.night.rescue || 'taxi'); return cues; }
+      if (tr.to === G.cart.work.station && !G.night && false) {}
+      enterNode(G); cues.push({ type: 'arrive' });
+      if (G.phase === 'atNode' && !G.night && G.pos.node === G.cart.work.station) {/* final walk prompt happens on choosing walk */}
+    }
+    rec(G); return cues;
+  }
+  if (tr.mode === 'spot') {
+    const ty = W.spotTypes[tr.spot.type];
+    G.stress = clamp(G.stress + ty.stress / 30, 0, 100); G.stamina = clamp(G.stamina + ty.stamina / 30, 0, 100);
+    if (G.t >= tr.arr) { G.trip = null; G.night.margin = nightMargin(G); G.phase = 'spot'; if (!isFinite(G.night.margin) || G.night.margin < 0) { G.night.inSpot && chooseSpotLeaveSilently(G); triggerTheEnd(G, '気づけば最終接続の時刻を過ぎていた。'); } }
+    rec(G); return cues;
+  }
+  if (tr.mode === 'shuttle') {
+    if (G.t < tr.dep) { G.stress = clamp(G.stress + 0.25, 0, 100); rec(G); return cues; }
+    if (!tr.onboard) { tr.onboard = true; cues.push({ type: 'board' }); say(G, '振替バスに乗った。');
+      if (tr.jam === null) { tr.jam = G.rng() < tr.sh.jamRisk; if (tr.jam) { tr.arr += Math.round(tr.sh.baseMin * 1.6); say(G, '⚠ 道路が渋滞している。バスがほとんど進まない…', 'warn'); } } }
+    tickRates(G, 160, true);
+    if (G.t >= tr.arr) { G.pos = { node: tr.to }; G.trip = null; say(G, W.st[tr.to].name + 'に着いた（振替バス）。'); G.phase = 'atNode'; enterNode(G); cues.push({ type: 'arrive' }); }
+    rec(G); return cues;
+  }
+  // ride / bus
+  const L = W.lines[tr.line]; const evs = G.evs();
+  if (!tr.boarded) {
+    const at = trainTimeAt(W, L, tr.dir, tr.d, tr.cur, evs);
+    if (segSuspended(L, tr.dir, tr.cur, at, evs)) { // our train got cancelled before boarding
+      const nt = nextTrain(W, L, tr.dir, tr.cur, G.t, evs);
+      if (!nt) { say(G, L.name + 'は運転を見合わせている。', 'warn'); G.trip = null; G.phase = 'atNode'; enterNode(G); return cues; }
+      tr.d = nt.d;
+    }
+    if (G.t < at) { G.stress = clamp(G.stress + (at - G.t > 6 ? 0.15 : 0.05), 0, 100); rec(G); return cues; }
+    tr.boarded = true; tr.seated = tr.cur === (tr.dir === 'fwd' ? 0 : L.stops.length - 1) || crowdAt(G, L, tr.dir, G.t) <= 100;
+    if (tr.fare > 0) { addMoney(G, -tr.fare, tr.fareLabel + ' 運賃（定期外）', 'fare'); }
+    cues.push({ type: 'board' }); say(G, '' + L.name + 'に乗った' + (tr.seated ? '（座れた）' : '') + '。');
+    if (G.night) { if (G.night.standPref) tr.seated = false; tr.standing = !tr.seated;
+      const bn = G.cart.night.bottleneck;
+      if (tr.line === bn.line && L.stops[tr.cur] === bn.from) { let last = -1; for (const d of L.dep[tr.dir]) { const at = trainTimeAt(W, L, tr.dir, d, tr.cur, evs); if (!segSuspended(L, tr.dir, tr.cur, at, evs)) last = Math.max(last, at); } G.night.bottleneckMargin = Math.round(last - G.t); }
+    }
+  }
+  // riding: progress to next stop
+  const crowd = crowdAt(G, L, tr.dir, G.t); tr.crowd = crowd;
+  if (tr.seated) { G.stress = clamp(G.stress - 0.15, 0, 100); G.stamina = clamp(G.stamina + 0.08, 0, 100); }
+  else { tickRates(G, crowd, true); if (G.night && G.night.standPref) G.stamina = clamp(G.stamina - 0.05, 0, 100); }
+  // stress chain: 乗車率 -> ストレス増 -> 体調悪化 -> 途中下車
+  if (!G.night && G.stress >= 80 && !tr.degraded) { tr.degraded = true; if (G.day.cond > 0) G.day.cond--; say(G, '⚠ ストレスが限界に。体調が「' + COND[G.day.cond] + '」に悪化した。', 'warn'); cues.push({ type: 'warn' }); }
+  if (!G.night && !tr.seated && crowd >= 200 && (tr.degraded || G.day.cond === 0) && !tr.unwellAsked && !tr.restAtNext && G.rng() < 0.07) {
+    tr.unwellAsked = true; tr.unwellCause = '乗車率' + crowd + '%';
+    if ((tr.pushedOn || 0) >= 1) { tr.forceOff = true; say(G, '限界だ。次の駅で降りるしかない。', 'warn'); }
+    else { G.phase = 'unwell'; rec(G); return cues; }
+  }
+  if (G.stamina <= 0) { G.day.absentText = '体力が尽きた。途中でリタイアした。'; G.trip = null; G.phase = 'absent'; return cues; }
+  const j = nextIdx(tr.dir, tr.cur);
+  const tj = trainTimeAt(W, L, tr.dir, tr.d, j, evs);
+  if (G.t < tj) {
+    const tcur = trainTimeAt(W, L, tr.dir, tr.d, tr.cur, evs); const sched = tcur + L.mins[Math.min(tr.cur, j)];
+    if (G.t > sched && !tr.stopMsg) { tr.stopMsg = true; const e = evs.find(e => e.kind === 'delay' && lineMatches(e, L) && evActive(e, G.t)); say(G, '［車内放送］' + (e ? (e.cause ? e.cause + '、' : '') + e.label + 'のため' : '') + '停車しています。', 'warn'); cues.push({ type: 'stop' }); }
+    rec(G); return cues;
+  }
+  // arrived at stop j
+  tr.cur = j; tr.stopMsg = false; tr.unwellAsked = false; G.pos = { node: L.stops[j], line: L.id, riding: true };
+  cues.push({ type: 'station' });
+  const isDest = j === tr.toIdx; const isTerminal = j === 0 || j === L.stops.length - 1;
+  if (tr.restAtNext || tr.forceOff) {
+    G.stamina = clamp(G.stamina + 10, 0, 100); G.stress = clamp(G.stress - 15, 0, 100); G.t += 10; say(G, W.st[L.stops[j]].name + 'で途中下車し、ベンチで10分休んだ。');
+    alightHere(G, null); return cues;
+  }
+  if (isDest) {
+    // overshoot / can't get off (DEAD END / 降りられない)
+    const sleepy = G.night ? clamp((45 - G.stamina) / 150, 0, 0.3) * (G.night.cafe ? 0.5 : 1) * (tr.standing ? 0.3 : 1) * (1 + 0.15 * (G.night.drinks || 0)) : (G.stress >= 70 ? 0.06 : 0);
+    const jam = !G.night && crowd >= 200 ? 0.04 * (crowd - 150) / 50 : 0;
+    if (!isTerminal && !G.calm && G.rng() < sleepy + jam) {
+      const dead = G.rng() < sleepy / (sleepy + jam + 1e-9);
+      let k = j; let hops = dead && G.night ? 1 + Math.floor(G.rng() * 3) : 1; while (hops-- > 0 && nextIdx(tr.dir, k) >= 0 && nextIdx(tr.dir, k) < L.stops.length) k = nextIdx(tr.dir, k);
+      const tk = trainTimeAt(W, L, tr.dir, tr.d, k, evs); G.t = Math.max(G.t, Math.round(tk));
+      tr.cur = k; G.pos = { node: L.stops[k], line: L.id };
+      const term = k === 0 || k === L.stops.length - 1;
+      if (G.night && dead) G.night.sleptPast = true;
+      const title = dead ? '乗り過ごし（DEAD END）' : '降車駅で降りられない（混雑）';
+      const text = dead ? (G.night ? 'うとうとしていた…気づけば' : 'ぼんやりしていて') + W.st[L.stops[j]].name + 'を過ぎ、' + W.st[L.stops[k]].name + (term ? '（終点）' : '') + 'まで来てしまった。' : W.st[L.stops[j]].name + 'は人の壁で降りられず、' + W.st[L.stops[k]].name + 'まで運ばれた。';
+      say(G, title + '：' + text, 'end'); cues.push({ type: 'deadend' });
+      G.trip = null; G.pendingPrompt = P(title, text + (term ? '\nここは終点。戻りの電車があるかが勝負。' : ''), [opt('ok', '戻る手を考える', '')], { kind: 'overshoot', banner: dead ? 'DEAD END' : null });
+      G.phase = 'midride'; return cues;
+    }
+    G.pos = { node: L.stops[j], line: L.id };
+    say(G, '' + W.st[L.stops[j]].name + 'で降りた。'); G.trip = null; cues.push({ type: 'alight' });
+    G.phase = 'atNode'; enterNode(G); return cues;
+  }
+  // intermediate stop: suspended ahead? new info?
+  const nxt = nextIdx(tr.dir, j);
+  if (nxt < 0 || nxt >= L.stops.length || segSuspended(L, tr.dir, j, G.t, evs)) {
+    const e = segSuspended(L, tr.dir, j, G.t, evs);
+    say(G, '［車内放送］' + (e ? e.label + 'のため、' : '') + 'この電車は' + W.st[L.stops[j]].name + 'で運転を打ち切ります。', 'warn');
+    G.trip = null; G.pos = { node: L.stops[j], line: L.id }; G.phase = 'atNode'; enterNode(G); return cues;
+  }
+  const newInfo = G.log.length && G.log[G.log.length - 1].t >= G.t - 1 && ['notify', 'announce', 'warn'].includes(G.log[G.log.length - 1].kind);
+  if (G.wantAlight) { G.wantAlight = false; alightHere(G, W.st[L.stops[j]].name + 'で降りた。'); return cues; }
+  if (newInfo && interesting(G, L.stops[j])) {
+    G.pendingPrompt = P(W.st[L.stops[j]].name + 'に停車中', G.log[G.log.length - 1].text, [opt('stay', '乗り続ける', W.st[L.stops[tr.toIdx]].name + 'まで'), opt('alight', 'ここで降りる', '別の手を考える')], { kind: 'alightAsk' });
+    G.phase = 'midride'; rec(G); return cues;
+  }
+  if (G.night) { G.night.margin = nightMargin(G); }
+  rec(G); return cues;
+}
+function chooseSpotLeaveSilently(G) { const sp = G.night.inSpot; if (!sp) return; const dS = Math.round(G.stress - G.night.stressBeforeSpot); const mins = G.t - G.night.spotStart; G.night.spots.push({ id: sp.id, name: sp.name, mins, dStress: dS }); G.night.decisions.push({ kind: 'spot', text: sp.name, w: 2, dStress: dS, mins }); G.night.inSpot = null; }
+
+// ---------------------------------------------------------------- HUD / map view
+function hud(G) {
+  const h = { t: G.t, time: ts(G.t), stamina: Math.round(G.stamina ?? 0), stress: Math.round(G.stress ?? 0), baro: 100 - Math.round(G.stress ?? 0), money: G.week.money, day: G.week.day, dayName: DAYNAME[G.week.day] };
+  if (G.day) { h.cond = COND[G.day.cond]; h.weather = WEATHER[G.day.weather]; }
+  if (G.night) { h.night = true; h.margin = G.night.margin; } else if (G.day) h.toNine = 9 * 60 - G.t;
+  if (G.trip && G.trip.crowd) h.crowd = G.trip.crowd;
+  return h;
+}
+function mapView(G) {
+  const W = G.W, out = { pos: null, train: null, disruptions: [], target: target(G), night: !!G.night, lastConn: null };
+  const tr = G.trip;
+  if (tr && (tr.mode === 'ride' || tr.mode === 'bus') && tr.boarded) {
+    const L = W.lines[tr.line]; const j = nextIdx(tr.dir, tr.cur); const evs = G.evs();
+    if (j >= 0 && j < L.stops.length) {
+      const a = trainTimeAt(W, L, tr.dir, tr.d, tr.cur, evs), b = trainTimeAt(W, L, tr.dir, tr.d, j, evs);
+      out.train = { line: tr.line, from: L.stops[tr.cur], to: L.stops[j], p: clamp((G.t - a) / Math.max(1, b - a), 0, 1) };
+    }
+  } else if (tr && ['walk', 'taxi', 'shuttle'].includes(tr.mode) && tr.from && tr.to) out.train = { walk: tr.mode, from: tr.from, to: tr.to, p: clamp((G.t - tr.dep) / Math.max(1, tr.arr - tr.dep), 0, 1) };
+  out.pos = G.pos.node;
+  for (const e of knownEvents(G)) if (e.kind !== 'crowd') {
+    if (e.line[0] === '*') { for (const id in W.lines) { const L = W.lines[id]; if (lineMatches(e, L)) out.disruptions.push({ line: id, a: 0, b: L.stops.length - 1, kind: e.kind }); } }
+    else { const L = W.lines[e.line]; out.disruptions.push({ line: e.line, a: Math.max(0, Math.min(e.a, L.stops.length - 1)), b: Math.min(e.b, L.stops.length - 1), kind: e.kind }); }
+  }
+  if (G.night) { const bn = G.cart.night.bottleneck; out.lastConn = { station: bn.from, dep: bn.dep, margin: G.night.margin }; }
+  return out;
+}
+
+const HU = { tm, ts, buildWorld, newGame, attach, save, load, prompt, choose, tick, hud, mapView, plan, nextTrain, trainTimeAt, crowdAt, knownEvents, nightMargin, DAYNAME, WEATHER, ITEMS, COND };
+if (typeof module !== 'undefined' && module.exports) module.exports = HU; else root.HU = HU;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>/* NONO GAMES 標準の効果音モジュール（nono-sfx v1, 2026-12-07）
+   - 録音素材: Kenney の CC0 パック（Impact Sounds / RPG Audio / Interface Sounds）を MP3 にしたもの。
+     ゲームは使う分だけ assets/sfx/ に写し、SFX_FILES に「名前: [ファイル, ...]」で並べる（複数なら毎回ランダム）。
+   - 合成音: 動物の声など素材にないものは Web Audio で作る（SFX_SYNTH）。
+   - 音はゲームの AudioContext（AC）と主音量（master）に流す。BGM の ON/OFF がそのまま効く。
+   使い方: sfxInit(AC, master, "assets/sfx/") を音の解錠後に1回、あとは sfx("名前", {vol, rate, pan})。 */
+const SFX = { ac:null, out:null, base:"", buf:{}, loading:{}, last:{} };
+const SFX_FILES = {};   // the game fills this: name -> [file, ...]
+const SFX_SYNTH = {};   // name -> function(ac, out, t, opt)
+function sfxInit(ac, master, base){
+  if(SFX.ac || !ac) return;
+  SFX.ac = ac; SFX.base = base || "assets/sfx/";
+  SFX.out = ac.createGain(); SFX.out.gain.value = 0.8; SFX.out.connect(master || ac.destination);
+  for(const k in SFX_FILES) for(const f of SFX_FILES[k]) sfxLoad(f);
+}
+function sfxLoad(f){
+  if(SFX.buf[f] || SFX.loading[f] || !SFX.ac) return;
+  SFX.loading[f] = true;
+  fetch(SFX.base + f).then(r=>r.arrayBuffer()).then(a=>new Promise((ok,ng)=>SFX.ac.decodeAudioData(a, ok, ng)))
+    .then(b=>{ SFX.buf[f]=b; }).catch(()=>{}).finally(()=>{ SFX.loading[f]=false; });
+}
+function sfx(name, opt){
+  const ac=SFX.ac; if(!ac || ac.state!=="running") return;
+  const o=opt||{}, t=ac.currentTime;
+  // the same sound at most every 40 ms (footsteps and hits pile up otherwise)
+  if(SFX.last[name] && t-SFX.last[name] < (o.gap||0.04)) return; SFX.last[name]=t;
+  let node = SFX.out;
+  if(o.pan && ac.createStereoPanner){ const p=ac.createStereoPanner(); p.pan.value=Math.max(-1,Math.min(1,o.pan)); p.connect(node); node=p; }
+  if(SFX_SYNTH[name]){ SFX_SYNTH[name](ac, node, t, o); return; }
+  const list=SFX_FILES[name]; if(!list) return;
+  const f=list[(Math.random()*list.length)|0], b=SFX.buf[f]; if(!b){ sfxLoad(f); return; }
+  const s=ac.createBufferSource(), g=ac.createGain();
+  s.buffer=b; s.playbackRate.value=(o.rate||1)*(1+(Math.random()-0.5)*(o.vary===undefined?0.08:o.vary));
+  g.gain.value=o.vol===undefined?1:o.vol; s.connect(g); g.connect(node); s.start(t);
+}
+/* ---- synth helpers ---- */
+function sfxNoise(ac, sec){
+  const n=Math.floor(ac.sampleRate*sec), b=ac.createBuffer(1,n,ac.sampleRate), d=b.getChannelData(0);
+  for(let i=0;i<n;i++) d[i]=Math.random()*2-1; return b;
+}
+function sfxEnv(g, t, a, peak, hold, rel){
+  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(peak,t+a);
+  g.gain.setValueAtTime(peak,t+a+hold); g.gain.exponentialRampToValueAtTime(0.0001,t+a+hold+rel);
+}
+// a voiced animal cry: a buzzy tone through two formant filters, pitch following a contour [[time, Hz], ...]
+function sfxVoice(ac, out, t, contour, o){
+  const osc=ac.createOscillator(), vib=ac.createOscillator(), vg=ac.createGain(), f1=ac.createBiquadFilter(), f2=ac.createBiquadFilter(), g=ac.createGain(), mix=ac.createGain();
+  osc.type="sawtooth"; f1.type="bandpass"; f1.frequency.value=o.f1||700; f1.Q.value=4; f2.type="bandpass"; f2.frequency.value=o.f2||1500; f2.Q.value=6;
+  vib.frequency.value=o.vibHz||5; vg.gain.value=o.vib||6; vib.connect(vg); vg.connect(osc.frequency);
+  osc.frequency.setValueAtTime(contour[0][1], t);
+  for(const [dt,hz] of contour.slice(1)) osc.frequency.exponentialRampToValueAtTime(hz, t+dt);
+  const end=contour[contour.length-1][0];
+  osc.connect(f1); osc.connect(f2); f1.connect(mix); f2.connect(mix); mix.connect(g); g.connect(out);
+  sfxEnv(g, t, o.att||0.05, o.vol||0.35, Math.max(0,end-(o.att||0.05)-(o.rel||0.3)), o.rel||0.3);
+  if(o.breath){ const n=ac.createBufferSource(), nf=ac.createBiquadFilter(), ng=ac.createGain(); n.buffer=sfxNoise(ac,end+0.1);
+    nf.type="bandpass"; nf.frequency.value=o.f1||700; nf.Q.value=1.5; n.connect(nf); nf.connect(ng); ng.connect(out); sfxEnv(ng,t,0.02,o.breath,Math.max(0,end-0.2),0.15); n.start(t); n.stop(t+end+0.1); }
+  osc.start(t); vib.start(t); osc.stop(t+end+0.05); vib.stop(t+end+0.05);
+}
+function sfxPuff(ac, out, t, sec, hz, q, vol){
+  const n=ac.createBufferSource(), f=ac.createBiquadFilter(), g=ac.createGain(); n.buffer=sfxNoise(ac,sec);
+  f.type="bandpass"; f.frequency.value=hz; f.Q.value=q; n.connect(f); f.connect(g); g.connect(out); sfxEnv(g,t,0.01,vol,sec*0.3,sec*0.6); n.start(t); n.stop(t+sec);
+}
+/* ---- standard synth voices ---- */
+SFX_SYNTH.howl   = (ac,out,t,o)=>sfxVoice(ac,out,t,[[0,380],[0.35,640],[1.3,600],[1.9,430]],{f1:800,f2:1600,vib:9,vibHz:5.5,att:0.25,rel:0.6,vol:0.3*(o.vol||1),breath:0.04});
+SFX_SYNTH.bark   = (ac,out,t,o)=>{ for(let k=0;k<(o.times||2);k++) sfxVoice(ac,out,t+k*0.22,[[0,330],[0.05,420],[0.14,260]],{f1:650,f2:1400,vib:0,att:0.01,rel:0.08,vol:0.45*(o.vol||1),breath:0.12}); };
+SFX_SYNTH.growl  = (ac,out,t,o)=>sfxVoice(ac,out,t,[[0,90],[0.4,110],[0.9,85]],{f1:350,f2:900,vib:20,vibHz:28,att:0.08,rel:0.25,vol:0.4*(o.vol||1),breath:0.1});
+SFX_SYNTH.roar   = (ac,out,t,o)=>sfxVoice(ac,out,t,[[0,140],[0.25,220],[0.9,170],[1.3,110]],{f1:500,f2:1100,vib:25,vibHz:22,att:0.06,rel:0.4,vol:0.45*(o.vol||1),breath:0.2});
+SFX_SYNTH.yelp   = (ac,out,t,o)=>sfxVoice(ac,out,t,[[0,700],[0.08,1000],[0.25,600]],{f1:900,f2:2000,vib:0,att:0.01,rel:0.12,vol:0.3*(o.vol||1)});
+SFX_SYNTH.sniff  = (ac,out,t,o)=>{ for(let k=0;k<3;k++) sfxPuff(ac,out,t+k*0.13,0.09,2600,2,0.25*(o.vol||1)); };
+SFX_SYNTH.breath = (ac,out,t,o)=>sfxPuff(ac,out,t,0.5,900,0.8,0.12*(o.vol||1));
+SFX_SYNTH.whoosh = (ac,out,t,o)=>{ const n=ac.createBufferSource(), f=ac.createBiquadFilter(), g=ac.createGain(); n.buffer=sfxNoise(ac,0.3);
+  f.type="bandpass"; f.Q.value=3; f.frequency.setValueAtTime(600,t); f.frequency.exponentialRampToValueAtTime(3000,t+0.22);
+  n.connect(f); f.connect(g); g.connect(out); sfxEnv(g,t,0.04,0.3*(o.vol||1),0.06,0.18); n.start(t); n.stop(t+0.3); };
+SFX_SYNTH.shimmer= (ac,out,t,o)=>{ [0,0.07,0.14,0.21].forEach((d,i)=>{ const s=ac.createOscillator(), g=ac.createGain(); s.type="triangle";
+  s.frequency.value=[660,880,990,1320][i]*(o.low?0.5:1); s.connect(g); g.connect(out); sfxEnv(g,t+d,0.01,0.08*(o.vol||1),0.05,0.5); s.start(t+d); s.stop(t+d+0.7); }); };
+</script>
+<script>window.HU_BGM_SCORE = "0.2.1q.2 0.2.1e.3 0.14.1q.4 0.14.1u.4 0.14.1x.4 2.1.1l.2 2.1.19.3 3.1.1l.2 3.1.19.3 4.2.1k.2 4.2.18.3 6.2.1l.2 6.2.19.3 8.2.1q.2 8.2.1e.3 a.1.1l.2 a.1.19.3 b.1.1l.2 b.1.19.3 c.2.1k.2 c.2.18.3 e.2.1l.2 e.2.19.3 g.2.1q.2 g.2.1e.3 i.2.1l.2 i.2.19.3 k.2.1q.2 k.2.1e.3 m.2.1l.2 m.2.19.3 o.2.1q.2 o.2.1e.3 q.2.1l.2 q.2.19.3 s.2.1i.2 s.2.16.3 u.2.1l.2 u.2.19.3 w.2.1q.2 w.2.1e.3 y.2.1l.2 y.2.19.3 10.2.1q.2 10.2.1e.3 12.2.1u.2 12.2.1i.3 14.8.1x.2 14.8.1l.3 14.8.1p.4 14.8.1s.4 14.8.1x.4 1c.4.26.0 1c.4.29.0 1c.4.1x.1 1c.4.12.3 1c.4.1e.3 1c.4.1q.4 1c.4.1u.4 1c.4.1x.4 1e.1.1i.2 1e.1.1l.2 1e.1.1q.2 1f.1.1i.2 1f.1.1l.2 1f.1.1q.2 1g.2.24.0 1g.2.27.0 1g.2.1x.1 1g.2.1i.2 1g.2.1l.2 1g.2.1q.2 1g.2.1q.4 1g.2.1s.4 1g.2.1u.4 1g.2.1v.4 1g.2.1x.4 1i.2.22.0 1i.2.26.0 1i.2.1x.1 1i.2.1i.2 1i.2.1l.2 1i.2.1q.2 1i.2.1q.4 1i.2.1u.4 1i.2.1x.4 1k.4.21.0 1k.4.24.0 1k.4.1v.1 1k.4.1x.1 1k.4.x.3 1k.4.19.3 1k.4.1p.4 1k.4.1s.4 1k.4.1v.4 1k.4.1x.4 1m.1.1l.2 1m.1.1p.2 1m.1.1s.2 1n.1.1l.2 1n.1.1p.2 1n.1.1s.2 1o.2.21.0 1o.2.26.0 1o.2.1x.1 1o.2.1l.2 1o.2.1p.2 1o.2.1s.2 1o.2.1p.4 1o.2.1s.4 1o.2.1u.4 1o.2.1x.4 1q.2.21.0 1q.2.24.0 1q.2.1v.1 1q.2.1x.1 1q.2.1l.2 1q.2.1p.2 1q.2.1s.2 1q.2.1p.4 1q.2.1s.4 1q.2.1v.4 1q.2.1x.4 1s.4.22.0 1s.4.1u.1 1s.4.1x.1 1s.4.12.3 1s.4.1e.3 1s.4.1q.4 1s.4.1u.4 1s.4.1x.4 1u.1.1i.2 1u.1.1l.2 1u.1.1q.2 1v.1.1i.2 1v.1.1l.2 1v.1.1q.2 1w.2.21.0 1w.2.24.0 1w.2.1x.1 1w.2.1l.2 1w.2.1p.2 1w.2.1s.2 1w.2.1p.4 1w.2.1s.4 1w.2.1x.4 1y.2.22.0 1y.2.26.0 1y.2.1x.1 1y.2.1l.2 1y.2.1q.2 1y.2.1u.2 1y.4.1q.4 1y.4.1u.4 1y.4.1x.4 20.3.1x.0 20.6.1v.1 20.4.x.3 20.4.19.3 22.1.1l.2 22.1.1p.2 22.1.1s.2 22.4.1p.4 22.4.1s.4 22.4.1v.4 22.4.1x.4 23.1.1z.0 23.1.1l.2 23.1.1p.2 23.1.1s.2 24.2.1x.0 24.2.1l.2 24.2.1p.2 24.2.1s.2 26.2.1l.2 26.2.1p.2 26.2.1s.2 26.2.1p.4 26.2.1s.4 26.2.1x.4 28.4.26.0 28.4.29.0 28.4.1u.1 28.4.1x.1 28.4.12.3 28.4.1e.3 28.4.1q.4 28.4.1u.4 28.4.1x.4 2a.1.1i.2 2a.1.1l.2 2a.1.1q.2 2b.1.1i.2 2b.1.1l.2 2b.1.1q.2 2c.2.24.0 2c.2.27.0 2c.2.1x.1 2c.2.1i.2 2c.2.1l.2 2c.2.1q.2 2c.2.1q.4 2c.2.1s.4 2c.2.1u.4 2c.2.1v.4 2c.2.1x.4 2e.2.22.0 2e.2.26.0 2e.2.1x.1 2e.2.1i.2 2e.2.1l.2 2e.2.1q.2 2e.2.1q.4 2e.2.1u.4 2e.2.1x.4 2g.4.23.0 2g.4.26.0 2g.4.2b.0 2g.4.1x.1 2g.4.1z.1 2g.4.z.3 2g.4.1b.3 2g.8.1r.4 2g.8.1u.4 2g.8.1x.4 2g.8.1z.4 2i.1.1i.2 2i.1.1l.2 2i.1.1r.2 2j.1.1i.2 2j.1.1l.2 2j.1.1r.2 2k.2.23.0 2k.2.29.0 2k.2.1x.1 2k.2.1z.1 2k.2.1i.2 2k.2.1l.2 2k.2.1r.2 2m.2.23.0 2m.2.26.0 2m.2.1x.1 2m.2.1z.1 2m.2.1i.2 2m.2.1l.2 2m.2.1r.2 2o.2.27.0 2o.4.24.0 2o.4.1v.1 2o.4.1z.1 2o.2.14.3 2o.2.1g.3 2o.2.1s.4 2o.2.1v.4 2o.2.1z.4 2q.1.29.0 2q.2.1j.2 2q.2.1n.2 2q.2.1s.2 2q.2.1s.4 2q.2.1v.4 2q.2.1x.4 2q.2.1z.4 2r.1.27.0 2s.2.26.0 2s.4.23.0 2s.4.1x.1 2s.4.1z.1 2s.2.z.3 2s.2.1b.3 2s.2.1r.4 2s.2.1u.4 2s.2.1x.4 2s.2.1z.4 2u.1.27.0 2u.2.1n.2 2u.2.1r.2 2u.2.1r.4 2u.2.1v.4 2u.2.1x.4 2u.2.1z.4 2v.1.26.0 2w.1.24.0 2w.4.1v.1 2w.4.1z.1 2w.4.1j.2 2w.4.1n.2 2w.4.1s.2 2w.4.14.3 2w.4.1g.3 2w.2.1s.4 2w.2.1v.4 2w.2.1z.4 2x.1.24.0 2y.1.26.0 2y.6.1s.4 2y.6.1u.4 2y.6.1v.4 2y.6.1z.4 2z.1.27.0 30.1.29.0 31.1.2b.0 32.1.2d.0 33.1.2e.0 34.2.2g.0 34.2.21.1 34.2.24.1 34.2.1l.2 34.2.1p.2 34.2.1s.2 34.4.x.3 34.4.19.3 34.4.1p.4 34.4.1s.4 34.4.1x.4 36.1.2g.0 36.1.21.1 36.1.24.1 36.1.1l.2 36.1.1p.2 36.1.1s.2 37.1.2g.0 37.1.21.1 37.1.24.1 37.1.1l.2 37.1.1p.2 37.1.1s.2 38.2.2e.0 38.2.1z.1 38.2.22.1 38.2.1l.2 38.2.1n.2 38.2.1q.2 38.2.1q.4 38.2.1x.4 38.2.1z.4 3a.2.2g.0 3a.2.21.1 3a.2.24.1 3a.2.1l.2 3a.2.1p.2 3a.2.1s.2 3a.2.x.3 3a.2.19.3 3a.2.1p.4 3a.2.1s.4 3a.2.1x.4 3c.2.2i.0 3c.2.22.1 3c.2.26.1 3c.2.1l.2 3c.2.1q.2 3c.2.1u.2 3c.4.12.3 3c.4.1e.3 3c.2.1q.4 3c.2.1u.4 3c.2.1x.4 3e.2.2j.0 3e.2.24.1 3e.2.27.1 3e.2.1l.2 3e.2.1s.2 3e.2.1v.2 3e.6.1q.4 3e.6.1s.4 3e.6.1v.4 3e.6.1x.4 3g.4.2l.0 3g.4.26.1 3g.4.29.1 3g.4.1l.2 3g.4.1u.2 3g.4.1x.2 3i.2.u.3 3i.2.16.3 3k.2.2g.0 3k.2.21.1 3k.2.24.1 3k.2.1l.2 3k.2.1p.2 3k.2.1s.2 3k.4.x.3 3k.4.19.3 3k.2.1p.4 3k.2.1s.4 3k.2.1x.4 3m.2.2i.0 3m.2.22.1 3m.2.26.1 3m.2.1l.2 3m.2.1q.2 3m.2.1u.2 3m.2.1q.4 3m.2.1u.4 3m.2.1x.4 3o.4.2j.0 3o.4.24.1 3o.4.27.1 3o.4.1l.2 3o.4.1s.2 3o.4.1v.2 3o.4.1s.4 3o.4.1v.4 3o.4.1x.4 3q.2.x.3 3q.2.19.3 3s.2.2i.0 3s.2.22.1 3s.2.26.1 3s.2.1l.2 3s.2.1q.2 3s.2.1u.2 3s.2.12.3 3s.2.1e.3 3s.2.1q.4 3s.2.1u.4 3s.2.1x.4 3u.2.2g.0 3u.2.1x.1 3u.2.21.1 3u.2.24.1 3u.2.1l.2 3u.2.1p.2 3u.2.1s.2 3u.2.x.3 3u.2.19.3 3u.2.1p.4 3u.2.1s.4 3u.2.1x.4 3w.4.2e.0 3w.4.1u.1 3w.4.1x.1 3w.4.22.1 3w.4.1i.2 3w.4.1l.2 3w.4.1q.2 3w.4.12.3 3w.4.1e.3 3w.4.1q.4 3w.4.1u.4 3w.4.1x.4 40.2.2g.0 40.2.21.1 40.2.24.1 40.2.1l.2 40.2.1p.2 40.2.1s.2 40.4.x.3 40.4.19.3 40.4.1p.4 40.4.1s.4 40.4.1x.4 42.1.2g.0 42.1.21.1 42.1.24.1 42.1.1l.2 42.1.1p.2 42.1.1s.2 43.1.2g.0 43.1.21.1 43.1.24.1 43.1.1l.2 43.1.1p.2 43.1.1s.2 44.2.2e.0 44.2.1z.1 44.2.22.1 44.2.1l.2 44.2.1n.2 44.2.1q.2 44.2.1q.4 44.2.1x.4 44.2.1z.4 46.2.2g.0 46.2.21.1 46.2.24.1 46.2.1l.2 46.2.1p.2 46.2.1s.2 46.2.x.3 46.2.19.3 46.2.1p.4 46.2.1s.4 46.2.1x.4 48.2.2i.0 48.2.22.1 48.2.26.1 48.2.1l.2 48.2.1q.2 48.2.1u.2 48.4.12.3 48.4.1e.3 48.2.1q.4 48.2.1u.4 48.2.1x.4 4a.2.2j.0 4a.2.24.1 4a.2.27.1 4a.2.1l.2 4a.2.1s.2 4a.2.1v.2 4a.4.1q.4 4a.4.1s.4 4a.4.1v.4 4a.4.1x.4 4c.4.2l.0 4c.4.26.1 4c.4.29.1 4c.4.1l.2 4c.4.1u.2 4c.4.1x.2 4e.2.12.3 4e.2.1e.3 4e.2.1q.4 4e.2.1u.4 4e.2.1x.4 4g.2.2k.0 4g.2.28.1 4g.2.1n.2 4g.2.1s.2 4g.2.14.3 4g.2.1g.3 4g.2.1s.4 4g.2.1w.4 4g.2.1z.4 4i.2.2l.0 4i.2.29.1 4i.2.1p.2 4i.2.1s.2 4i.2.14.3 4i.2.1g.3 4i.2.1p.4 4i.2.1s.4 4i.2.1x.4 4k.3.2n.0 4k.3.2b.1 4k.3.1q.2 4k.3.1s.2 4k.3.14.3 4k.3.1g.3 4k.4.1q.4 4k.4.1s.4 4k.4.1z.4 4n.1.2p.0 4n.1.2d.1 4n.1.1s.2 4n.1.14.3 4n.1.1g.3 4o.2.2l.0 4o.2.29.1 4o.2.1p.2 4o.2.1s.2 4o.2.x.3 4o.2.19.3 4o.14.1p.4 4o.14.1s.4 4o.14.1x.4 4q.1.2g.0 4q.1.24.1 4q.1.1s.2 4q.1.1g.3 4r.1.2g.0 4r.1.24.1 4r.1.1s.2 4r.1.1g.3 4s.2.2g.0 4s.2.24.1 4s.2.1s.2 4s.2.1g.3 4u.2.2g.0 4u.2.24.1 4u.2.1s.2 4u.2.1g.3 4w.2.2j.0 4w.2.27.1 4w.2.1v.2 4w.2.1j.3 4y.1.2g.0 4y.1.24.1 4y.1.1s.2 4y.1.1g.3 4z.1.2g.0 4z.1.24.1 4z.1.1s.2 4z.1.1g.3 50.2.2f.0 50.2.23.1 50.2.1r.2 50.2.1f.3 52.2.2g.0 52.2.24.1 52.2.1s.2 52.2.1g.3 54.2.2j.0 54.2.27.1 54.2.1v.2 54.2.1j.3 56.1.2g.0 56.1.24.1 56.1.1s.2 56.1.1g.3 57.1.2g.0 57.1.24.1 57.1.1s.2 57.1.1g.3 58.2.2f.0 58.2.23.1 58.2.1r.2 58.2.1f.3 5a.2.2g.0 5a.2.24.1 5a.2.1s.2 5a.2.1g.3 5c.2.2j.0 5c.2.27.1 5c.2.1v.2 5c.2.1j.3 5e.2.2g.0 5e.2.24.1 5e.2.1s.2 5e.2.1g.3 5g.2.2j.0 5g.2.27.1 5g.2.1v.2 5g.2.1j.3 5i.2.2g.0 5i.2.24.1 5i.2.1s.2 5i.2.1g.3 5k.2.2j.0 5k.2.27.1 5k.2.1v.2 5k.2.1j.3 5m.2.2g.0 5m.2.24.1 5m.2.1s.2 5m.2.1g.3 5o.2.2j.0 5o.2.27.1 5o.2.1v.2 5o.2.1j.3 5q.2.2g.0 5q.2.24.1 5q.2.1s.2 5q.2.1g.3 5s.2.27.0 5s.2.2c.0 5s.2.24.1 5s.2.1s.2 5s.2.1v.2 5s.2.20.2 5s.2.1c.3 5s.4.1o.4 5s.4.1s.4 5s.4.1v.4 5u.1.27.0 5u.1.2c.0 5u.1.24.1 5u.1.1s.2 5u.1.1v.2 5u.1.20.2 5u.1.1c.3 5v.1.27.0 5v.1.2c.0 5v.1.24.1 5v.1.1s.2 5v.1.1v.2 5v.1.20.2 5v.1.1c.3 5w.2.27.0 5w.2.2b.0 5w.2.22.1 5w.2.1q.2 5w.2.1v.2 5w.2.1z.2 5w.2.17.3 5w.2.1q.4 5w.2.1v.4 5w.2.1z.4 5y.2.27.0 5y.2.2c.0 5y.2.24.1 5y.2.1s.2 5y.2.1v.2 5y.2.20.2 5y.2.1c.3 5y.2.1o.4 5y.2.1s.4 5y.2.1v.4 60.2.27.0 60.2.2e.0 60.2.25.1 60.2.1t.2 60.2.1v.2 60.2.22.2 60.2.17.3 60.2.1q.4 60.2.1t.4 60.2.1v.4 62.1.27.0 62.1.2c.0 62.1.24.1 62.1.1s.2 62.1.1v.2 62.1.20.2 62.1.1c.3 62.2.1o.4 62.2.1s.4 62.2.1v.4 63.1.27.0 63.1.2c.0 63.1.24.1 63.1.1s.2 63.1.1v.2 63.1.20.2 63.1.1c.3 64.2.27.0 64.2.2b.0 64.2.22.1 64.2.1q.2 64.2.1v.2 64.2.1z.2 64.2.17.3 64.2.1q.4 64.2.1v.4 64.2.1z.4 66.2.27.0 66.2.2c.0 66.2.24.1 66.2.1s.2 66.2.1v.2 66.2.20.2 66.2.1c.3 66.2.1o.4 66.2.1s.4 66.2.1v.4 68.2.27.0 68.2.2e.0 68.2.25.1 68.2.1t.2 68.2.1v.2 68.2.22.2 68.2.17.3 68.2.1q.4 68.2.1t.4 68.2.1v.4 6a.2.27.0 6a.2.2c.0 6a.2.24.1 6a.2.1s.2 6a.2.1v.2 6a.2.20.2 6a.2.1c.3 6a.2.1o.4 6a.2.1s.4 6a.2.1v.4 6c.2.27.0 6c.2.2e.0 6c.2.25.1 6c.2.1t.2 6c.2.1v.2 6c.2.22.2 6c.2.17.3 6c.2.1q.4 6c.2.1t.4 6c.2.1v.4 6e.2.27.0 6e.2.2c.0 6e.2.24.1 6e.2.1s.2 6e.2.1v.2 6e.2.20.2 6e.2.1c.3 6e.2.1o.4 6e.2.1s.4 6e.2.1v.4 6g.2.27.0 6g.2.2e.0 6g.2.25.1 6g.2.1t.2 6g.2.1v.2 6g.2.22.2 6g.2.17.3 6g.2.1q.4 6g.2.1t.4 6g.2.1v.4 6i.2.27.0 6i.2.2c.0 6i.2.24.1 6i.2.1s.2 6i.2.1v.2 6i.2.20.2 6i.2.1c.3 6i.2.1o.4 6i.2.1s.4 6i.2.1v.4 6k.2.27.0 6k.2.2e.0 6k.2.25.1 6k.2.1t.2 6k.2.1v.2 6k.2.22.2 6k.2.17.3 6k.2.1q.4 6k.2.1t.4 6k.2.1v.4 6m.2.27.0 6m.2.2c.0 6m.2.24.1 6m.2.1s.2 6m.2.1v.2 6m.2.20.2 6m.2.1c.3 6m.4.1o.4 6m.4.1s.4 6m.4.1v.4 6o.4.2g.0 6o.4.24.1 6o.4.14.3 6q.2.1g.2 6q.2.1k.2 6q.2.1n.2 6q.2.1s.4 6q.2.1w.4 6q.2.1z.4 6s.2.2f.0 6s.2.23.1 6s.2.1g.2 6s.2.1k.2 6s.2.1n.2 6s.2.1r.4 6s.2.1s.4 6s.2.1w.4 6s.2.1z.4 6u.2.2e.0 6u.2.22.1 6u.2.1g.2 6u.2.1k.2 6u.2.1n.2 6u.4.1q.4 6u.4.1s.4 6u.4.1w.4 6u.4.1z.4 6w.4.2c.0 6w.4.20.1 6w.4.14.3 6y.2.1g.2 6y.2.1l.2 6y.2.1o.2 6y.2.1o.4 6y.2.1s.4 6y.2.1x.4 70.2.2b.0 70.2.1z.1 70.2.1g.2 70.2.1l.2 70.2.1o.2 70.2.1o.4 70.2.1s.4 70.2.1x.4 70.2.1z.4 72.2.29.0 72.2.1x.1 72.2.1g.2 72.2.1l.2 72.2.1o.2 72.2.1o.4 72.2.1s.4 72.2.1x.4 74.4.28.0 74.2.1z.1 74.4.14.3 74.2.1s.4 74.2.1w.4 74.2.1z.4 76.2.25.1 76.2.1g.2 76.2.1n.2 76.2.1q.2 76.2.1q.4 76.2.1s.4 76.2.1t.4 76.2.1w.4 76.2.1z.4 78.2.29.0 78.2.24.1 78.2.1g.2 78.2.1o.2 78.2.1s.2 78.2.1o.4 78.2.1s.4 78.2.1x.4 7a.2.2b.0 7a.2.22.1 7a.2.1g.2 7a.2.1k.2 7a.2.1q.2 7a.4.1q.4 7a.4.1s.4 7a.4.1w.4 7a.4.1z.4 7c.1.29.0 7c.1.20.1 7c.4.19.3 7d.1.28.0 7d.1.1z.1 7e.1.29.0 7e.1.20.1 7e.2.1g.2 7e.2.1l.2 7e.2.1o.2 7e.4.1o.4 7e.4.1s.4 7e.4.1x.4 7f.1.2b.0 7f.1.22.1 7g.2.2c.0 7g.2.24.1 7g.2.1g.2 7g.2.1l.2 7g.2.1o.2 7i.2.2d.0 7i.2.24.1 7i.2.1g.2 7i.2.1j.2 7i.2.1l.2 7i.4.1p.4 7i.4.1s.4 7i.4.1v.4 7i.4.1x.4 7k.4.2e.0 7k.4.22.1 7k.4.12.3 7m.2.1e.2 7m.2.1i.2 7m.2.1l.2 7m.2.1q.4 7m.2.1u.4 7m.2.1x.4 7o.2.2d.0 7o.2.21.1 7o.2.1e.2 7o.2.1g.2 7o.2.1j.2 7o.2.1p.4 7o.2.1q.4 7o.2.1s.4 7o.2.1v.4 7q.2.2c.0 7q.2.20.1 7q.2.1e.2 7q.2.1i.2 7q.2.1l.2 7q.4.1o.4 7q.4.1q.4 7q.4.1u.4 7q.4.1x.4 7s.4.2b.0 7s.4.1z.1 7s.4.12.3 7u.2.1e.2 7u.2.1j.2 7u.2.1n.2 7u.2.1q.4 7u.2.1v.4 7u.2.1z.4 7w.2.29.0 7w.2.1x.1 7w.2.1e.2 7w.2.1j.2 7w.2.1n.2 7w.2.1q.4 7w.2.1v.4 7w.2.1x.4 7w.2.1z.4 7y.2.27.0 7y.2.1v.1 7y.2.1e.2 7y.2.1j.2 7y.2.1n.2 7y.2.1q.4 7y.2.1v.4 7y.2.1z.4 80.4.26.0 80.2.1x.1 80.4.12.3 80.2.1q.4 80.2.1u.4 80.2.1x.4 82.2.20.1 82.2.24.1 82.2.1e.2 82.2.1l.2 82.2.1o.2 82.2.1o.4 82.2.1q.4 82.2.1s.4 82.2.1u.4 82.2.1x.4 84.2.27.0 84.2.1z.1 84.2.22.1 84.2.1e.2 84.2.1n.2 84.2.1q.2 84.2.1q.4 84.2.1v.4 84.2.1z.4 86.2.29.0 86.2.1x.1 86.2.20.1 86.2.1e.2 86.2.1l.2 86.2.1o.2 86.4.1o.4 86.4.1q.4 86.4.1x.4 88.1.27.0 88.1.1z.1 88.4.17.3 89.1.26.0 89.1.1x.1 8a.1.27.0 8a.1.1z.1 8a.2.1e.2 8a.2.1j.2 8a.2.1n.2 8a.a.1q.4 8a.a.1v.4 8a.a.1z.4 8b.1.29.0 8b.1.20.1 8c.2.2b.0 8c.2.22.1 8c.2.1e.2 8c.2.1j.2 8c.2.1n.2 8e.1.2b.0 8e.1.1z.1 8e.1.1n.2 8e.1.1b.3 8f.1.2b.0 8f.1.1z.1 8f.1.1n.2 8f.1.1b.3 8g.4.2b.0 8g.4.1z.1 8g.2.1n.2 8g.4.1b.3 8i.1.1n.2 8j.1.1n.2 8k.2.2d.0 8k.2.21.1 8k.2.1m.2 8k.2.1n.2 8k.2.1a.3 8k.2.1b.3 8k.2.1p.4 8k.2.1y.4 8k.2.1z.4 8m.2.2f.0 8m.2.23.1 8m.2.1l.2 8m.2.1n.2 8m.2.19.3 8m.2.1b.3 8m.2.1r.4 8m.2.1x.4 8m.2.1z.4 8o.2.2g.0 8o.2.24.1 8o.2.1j.2 8o.2.1n.2 8o.2.17.3 8o.2.1b.3 8o.6.1s.4 8o.6.1v.4 8o.6.1z.4 8q.2.2i.0 8q.2.26.1 8q.2.1i.2 8q.2.1n.2 8q.2.16.3 8q.2.1b.3 8s.2.2j.0 8s.2.27.1 8s.2.1g.2 8s.2.1n.2 8s.2.14.3 8s.2.1b.3 8u.2.2k.0 8u.2.28.1 8u.2.1e.2 8u.2.1n.2 8u.2.12.3 8u.2.1q.4 8u.2.1w.4 8u.2.1z.4 8w.4.2l.0 8w.4.29.1 8w.4.1d.2 8w.4.1g.2 8w.4.1l.2 8w.4.11.3 8w.4.1p.4 8w.4.1s.4 8w.4.1x.4 90.1.2n.0 90.1.2b.1 90.4.1g.2 90.4.1k.2 90.4.1q.2 90.4.14.3 90.4.1q.4 90.4.1s.4 90.4.1w.4 90.4.1z.4 91.1.2l.0 91.1.29.1 92.1.2n.0 92.1.2b.1 93.1.2p.0 93.1.2d.1 94.2.2l.0 94.2.29.1 94.2.1g.2 94.2.1l.2 94.2.1p.2 94.2.19.3 94.8.1p.4 94.8.1s.4 94.8.1x.4 96.1.1x.2 97.1.1x.2 98.2.1x.2 9a.2.1x.2 9c.4.26.0 9c.4.29.0 9c.4.1x.1 9c.4.12.3 9c.4.1e.3 9c.4.1q.4 9c.4.1u.4 9c.4.1x.4 9e.1.1i.2 9e.1.1l.2 9e.1.1q.2 9f.1.1i.2 9f.1.1l.2 9f.1.1q.2 9g.2.24.0 9g.2.27.0 9g.2.1x.1 9g.2.1i.2 9g.2.1l.2 9g.2.1q.2 9g.2.1q.4 9g.2.1s.4 9g.2.1u.4 9g.2.1v.4 9g.2.1x.4 9i.2.22.0 9i.2.26.0 9i.2.1x.1 9i.2.1i.2 9i.2.1l.2 9i.2.1q.2 9i.2.1q.4 9i.2.1u.4 9i.2.1x.4 9k.4.21.0 9k.4.24.0 9k.4.1v.1 9k.4.1x.1 9k.4.x.3 9k.4.19.3 9k.4.1p.4 9k.4.1s.4 9k.4.1v.4 9k.4.1x.4 9m.1.1l.2 9m.1.1p.2 9m.1.1s.2 9n.1.1l.2 9n.1.1p.2 9n.1.1s.2 9o.2.21.0 9o.2.26.0 9o.2.1x.1 9o.2.1l.2 9o.2.1p.2 9o.2.1s.2 9o.2.1p.4 9o.2.1s.4 9o.2.1u.4 9o.2.1x.4 9q.2.21.0 9q.2.24.0 9q.2.1v.1 9q.2.1x.1 9q.2.1l.2 9q.2.1p.2 9q.2.1s.2 9q.2.1p.4 9q.2.1s.4 9q.2.1v.4 9q.2.1x.4 9s.4.22.0 9s.4.1u.1 9s.4.1x.1 9s.4.12.3 9s.4.1e.3 9s.4.1q.4 9s.4.1u.4 9s.4.1x.4 9u.1.1i.2 9u.1.1l.2 9u.1.1q.2 9v.1.1i.2 9v.1.1l.2 9v.1.1q.2 9w.2.21.0 9w.2.24.0 9w.2.1x.1 9w.2.1l.2 9w.2.1p.2 9w.2.1s.2 9w.2.1p.4 9w.2.1s.4 9w.2.1x.4 9y.2.22.0 9y.2.26.0 9y.2.1x.1 9y.2.1l.2 9y.2.1q.2 9y.2.1u.2 9y.4.1q.4 9y.4.1u.4 9y.4.1x.4 a0.3.1x.0 a0.6.1v.1 a0.4.x.3 a0.4.19.3 a2.1.1l.2 a2.1.1p.2 a2.1.1s.2 a2.4.1p.4 a2.4.1s.4 a2.4.1v.4 a2.4.1x.4 a3.1.1z.0 a3.1.1l.2 a3.1.1p.2 a3.1.1s.2 a4.2.1x.0 a4.2.1l.2 a4.2.1p.2 a4.2.1s.2 a6.2.1l.2 a6.2.1p.2 a6.2.1s.2 a6.2.1p.4 a6.2.1s.4 a6.2.1x.4 a8.4.26.0 a8.4.29.0 a8.4.1u.1 a8.4.1x.1 a8.4.12.3 a8.4.1e.3 a8.4.1q.4 a8.4.1u.4 a8.4.1x.4 aa.1.1i.2 aa.1.1l.2 aa.1.1q.2 ab.1.1i.2 ab.1.1l.2 ab.1.1q.2 ac.2.24.0 ac.2.27.0 ac.2.1x.1 ac.2.1i.2 ac.2.1l.2 ac.2.1q.2 ac.2.1q.4 ac.2.1s.4 ac.2.1u.4 ac.2.1v.4 ac.2.1x.4 ae.2.22.0 ae.2.26.0 ae.2.1x.1 ae.2.1i.2 ae.2.1l.2 ae.2.1q.2 ae.2.1q.4 ae.2.1u.4 ae.2.1x.4 ag.4.23.0 ag.4.26.0 ag.4.2b.0 ag.4.1x.1 ag.4.1z.1 ag.4.z.3 ag.4.1b.3 ag.8.1r.4 ag.8.1u.4 ag.8.1x.4 ag.8.1z.4 ai.1.1i.2 ai.1.1n.2 ai.1.1r.2 aj.1.1i.2 aj.1.1n.2 aj.1.1r.2 ak.2.23.0 ak.2.29.0 ak.2.1x.1 ak.2.1z.1 ak.2.1i.2 ak.2.1n.2 ak.2.1r.2 am.2.23.0 am.2.26.0 am.2.1x.1 am.2.1z.1 am.2.1i.2 am.2.1n.2 am.2.1r.2 ao.2.27.0 ao.4.24.0 ao.4.1v.1 ao.4.1z.1 ao.2.14.3 ao.2.1g.3 ao.2.1s.4 ao.2.1v.4 ao.2.1z.4 aq.1.29.0 aq.2.1j.2 aq.2.1n.2 aq.2.1s.2 aq.2.1s.4 aq.2.1v.4 aq.2.1x.4 aq.2.1z.4 ar.1.27.0 as.2.26.0 as.4.23.0 as.4.1x.1 as.4.1z.1 as.2.z.3 as.2.1b.3 as.2.1r.4 as.2.1u.4 as.2.1x.4 as.2.1z.4 au.1.27.0 au.2.1n.2 au.2.1r.2 au.2.1r.4 au.2.1v.4 au.2.1x.4 au.2.1z.4 av.1.26.0 aw.1.24.0 aw.4.1v.1 aw.4.1z.1 aw.4.1j.2 aw.4.1n.2 aw.4.1s.2 aw.4.14.3 aw.4.1g.3 aw.2.1s.4 aw.2.1v.4 aw.2.1z.4 ax.1.24.0 ay.1.26.0 ay.6.1s.4 ay.6.1u.4 ay.6.1v.4 ay.6.1z.4 az.1.27.0 b0.1.29.0 b1.1.2b.0 b2.1.2d.0 b3.1.2e.0 b4.2.2g.0 b4.2.21.1 b4.2.24.1 b4.2.1l.2 b4.2.1p.2 b4.2.1s.2 b4.4.x.3 b4.4.19.3 b4.4.1p.4 b4.4.1s.4 b4.4.1x.4 b6.1.2g.0 b6.1.21.1 b6.1.24.1 b6.1.1l.2 b6.1.1p.2 b6.1.1s.2 b7.1.2g.0 b7.1.21.1 b7.1.24.1 b7.1.1l.2 b7.1.1p.2 b7.1.1s.2 b8.2.2e.0 b8.2.1z.1 b8.2.22.1 b8.2.1l.2 b8.2.1n.2 b8.2.1q.2 b8.2.1q.4 b8.2.1x.4 b8.2.1z.4 ba.2.2g.0 ba.2.21.1 ba.2.24.1 ba.2.1l.2 ba.2.1p.2 ba.2.1s.2 ba.2.x.3 ba.2.19.3 ba.2.1p.4 ba.2.1s.4 ba.2.1x.4 bc.2.2i.0 bc.2.22.1 bc.2.26.1 bc.2.1l.2 bc.2.1q.2 bc.2.1u.2 bc.4.12.3 bc.4.1e.3 bc.2.1q.4 bc.2.1u.4 bc.2.1x.4 be.2.2j.0 be.2.24.1 be.2.27.1 be.2.1l.2 be.2.1s.2 be.2.1v.2 be.6.1q.4 be.6.1s.4 be.6.1v.4 be.6.1x.4 bg.4.2l.0 bg.4.26.1 bg.4.29.1 bg.4.1l.2 bg.4.1u.2 bg.4.1x.2 bi.2.u.3 bi.2.16.3 bk.2.2g.0 bk.2.21.1 bk.2.24.1 bk.2.1l.2 bk.2.1p.2 bk.2.1s.2 bk.4.x.3 bk.4.19.3 bk.2.1p.4 bk.2.1s.4 bk.2.1x.4 bm.2.2i.0 bm.2.22.1 bm.2.26.1 bm.2.1l.2 bm.2.1q.2 bm.2.1u.2 bm.2.1q.4 bm.2.1u.4 bm.2.1x.4 bo.4.2j.0 bo.4.24.1 bo.4.27.1 bo.4.1l.2 bo.4.1s.2 bo.4.1v.2 bo.4.1s.4 bo.4.1v.4 bo.4.1x.4 bq.2.x.3 bq.2.19.3 bs.2.2i.0 bs.2.22.1 bs.2.26.1 bs.2.1l.2 bs.2.1q.2 bs.2.1u.2 bs.2.12.3 bs.2.1e.3 bs.2.1q.4 bs.2.1u.4 bs.2.1x.4 bu.2.2g.0 bu.2.1x.1 bu.2.21.1 bu.2.24.1 bu.2.1l.2 bu.2.1p.2 bu.2.1s.2 bu.2.x.3 bu.2.19.3 bu.2.1p.4 bu.2.1s.4 bu.2.1x.4 bw.4.2e.0 bw.4.1u.1 bw.4.1x.1 bw.4.22.1 bw.4.1i.2 bw.4.1l.2 bw.4.1q.2 bw.4.12.3 bw.4.1e.3 bw.4.1q.4 bw.4.1u.4 bw.4.1x.4 c0.2.2g.0 c0.2.21.1 c0.2.24.1 c0.2.1l.2 c0.2.1p.2 c0.2.1s.2 c0.4.x.3 c0.4.19.3 c0.4.1p.4 c0.4.1s.4 c0.4.1x.4 c2.1.2g.0 c2.1.21.1 c2.1.24.1 c2.1.1l.2 c2.1.1p.2 c2.1.1s.2 c3.1.2g.0 c3.1.21.1 c3.1.24.1 c3.1.1l.2 c3.1.1p.2 c3.1.1s.2 c4.2.2e.0 c4.2.1z.1 c4.2.22.1 c4.2.1l.2 c4.2.1n.2 c4.2.1q.2 c4.2.1q.4 c4.2.1x.4 c4.2.1z.4 c6.2.2g.0 c6.2.21.1 c6.2.24.1 c6.2.1l.2 c6.2.1p.2 c6.2.1s.2 c6.2.x.3 c6.2.19.3 c6.2.1p.4 c6.2.1s.4 c6.2.1x.4 c8.2.2i.0 c8.2.22.1 c8.2.26.1 c8.2.1l.2 c8.2.1q.2 c8.2.1u.2 c8.4.12.3 c8.4.1e.3 c8.2.1q.4 c8.2.1u.4 c8.2.1x.4 ca.2.2j.0 ca.2.24.1 ca.2.27.1 ca.2.1l.2 ca.2.1s.2 ca.2.1v.2 ca.6.1q.4 ca.6.1s.4 ca.6.1v.4 ca.6.1x.4 cc.4.2l.0 cc.4.26.1 cc.4.29.1 cc.4.1l.2 cc.4.1u.2 cc.4.1x.2 ce.2.u.3 ce.2.16.3 cg.2.2d.0 cg.2.21.1 cg.2.1l.2 cg.2.1s.2 cg.2.1x.2 cg.2.x.3 cg.2.19.3 cg.2.1p.4 cg.2.1s.4 cg.2.1x.4 ci.2.2e.0 ci.2.22.1 ci.2.1l.2 ci.2.1u.2 ci.2.1x.2 ci.2.x.3 ci.2.19.3 ci.2.1q.4 ci.2.1u.4 ci.2.1x.4 ck.3.2g.0 ck.3.24.1 ck.3.1l.2 ck.3.1v.2 ck.3.1x.2 ck.3.x.3 ck.3.19.3 ck.4.1s.4 ck.4.1v.4 ck.4.1x.4 cn.1.2i.0 cn.1.26.1 cn.1.1l.2 cn.1.1x.2 cn.1.x.3 cn.1.19.3 co.4.2e.0 co.4.22.1 co.2.1l.2 co.2.1u.2 co.2.1x.2 co.2.12.3 co.2.1e.3 co.1k.1q.4 co.1k.1u.4 co.1k.1x.4 cq.1.1l.2 cq.1.19.3 cr.1.1l.2 cr.1.19.3 cs.2.1k.2 cs.2.18.3 cu.2.1l.2 cu.2.19.3 cw.2.1q.2 cw.2.1e.3 cy.1.1l.2 cy.1.19.3 cz.1.1l.2 cz.1.19.3 d0.2.1k.2 d0.2.18.3 d2.2.1l.2 d2.2.19.3 d4.2.1q.2 d4.2.1e.3 d6.1.1l.2 d6.1.19.3 d7.1.1l.2 d7.1.19.3 d8.2.1k.2 d8.2.18.3 da.2.1l.2 da.2.19.3 dc.2.1q.2 dc.2.1e.3 de.2.1l.2 de.2.19.3 dg.2.1q.2 dg.2.1e.3 di.2.1l.2 di.2.19.3 dk.2.1q.2 dk.2.1e.3 dm.2.1l.2 dm.2.19.3 do.2.1i.2 do.2.16.3 dq.2.1l.2 dq.2.19.3 ds.2.1q.2 ds.2.1e.3 du.1.2l.0 du.1.1x.1 du.1.29.1 du.1.1l.2 du.1.19.3 dv.1.2l.0 dv.1.1x.1 dv.1.29.1 dv.1.1l.2 dv.1.19.3 dw.2.2l.0 dw.2.1x.1 dw.2.29.1 dw.2.1l.2 dw.2.19.3 dy.2.2l.0 dy.2.1x.1 dy.2.29.1 dy.2.1l.2 dy.2.19.3 e0.8.2e.0 e0.8.2i.0 e0.8.2l.0 e0.8.2q.0 e0.8.1x.1 e0.8.22.1 e0.8.26.1 e0.8.1i.2 e0.8.1l.2 e0.8.1q.2 e0.8.12.3 e0.8.19.3 e0.8.1e.3";</script>
+<script>/* HURRY UP!! audio: BGM (FM multi-layer synthesis of Schubert "Marche militaire" D.733-1) + nono-sfx hookup.
+   Score: Mutopia Project LilyPond source (Public Domain), converted by tools/bgm. No recordings are used.
+   AudioContext is created only inside a click/touchend handler and resumed in the same call. */
+(function () {
+'use strict';
+const KEY = 'nono-hurry-up.bgm';
+const A = { ac: null, master: null, bgmOn: true, timer: null, loopStart: 0, next: 0, idx: 0, notes: null, len16: 512, step: 60 / 116 / 4 };
+try { const v = localStorage.getItem(KEY); if (v === '0') A.bgmOn = false; } catch (e) {}
+function decode() {
+  const src = window.HU_BGM_SCORE || '';
+  A.notes = src.trim().split(/\s+/).map(tok => tok.split('.').map(x => parseInt(x, 36)));
+  A.len16 = Math.max(...A.notes.map(n => n[0] + n[1]));
+  A.len16 = Math.ceil(A.len16 / 8) * 8;
+}
+// voices: [carrier wave, mod ratio, mod index start, mod index end, attack, decay-to level, release, gain]
+const VOICE = [
+  { ratio: 1, i0: 2.2, i1: 0.7, a: 0.012, sus: 0.55, rel: 0.09, g: 0.085 }, // 0 lead (primo hi): brassy
+  { ratio: 2, i0: 1.2, i1: 0.4, a: 0.01, sus: 0.5, rel: 0.08, g: 0.05 },   // 1 primo lo: reed
+  { ratio: 3.5, i0: 2.6, i1: 0.2, a: 0.004, sus: 0.25, rel: 0.06, g: 0.032 }, // 2 secondo chords: mallet
+  { ratio: 1, i0: 3.0, i1: 1.0, a: 0.008, sus: 0.6, rel: 0.07, g: 0.1 },   // 3 bass
+  { ratio: 1, i0: 0.5, i1: 0.3, a: 0.06, sus: 0.8, rel: 0.25, g: 0.018 },  // 4 pad (keeps the harmony full)
+];
+function hz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+function playNote(t, dur, midi, v) {
+  const ac = A.ac, V = VOICE[v] || VOICE[0];
+  const f = hz(midi);
+  const car = ac.createOscillator(), mod = ac.createOscillator(), mg = ac.createGain(), g = ac.createGain();
+  car.frequency.value = f; mod.frequency.value = f * V.ratio;
+  mg.gain.setValueAtTime(f * V.i0, t); mg.gain.exponentialRampToValueAtTime(Math.max(1, f * V.i1), t + Math.min(dur, 0.25) + 0.02);
+  mod.connect(mg); mg.connect(car.frequency); car.connect(g); g.connect(A.bgmBus);
+  const end = t + dur;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(V.g, t + V.a);
+  g.gain.exponentialRampToValueAtTime(V.g * V.sus, t + V.a + Math.min(0.18, dur * 0.6));
+  g.gain.setValueAtTime(V.g * V.sus, Math.max(t + V.a + 0.01, end - 0.02));
+  g.gain.exponentialRampToValueAtTime(0.0001, end + V.rel);
+  car.start(t); mod.start(t); car.stop(end + V.rel + 0.02); mod.stop(end + V.rel + 0.02);
+}
+function schedule() {
+  if (!A.ac || A.ac.state !== 'running' || !A.bgmOn) return;
+  const ahead = A.ac.currentTime + 0.35;
+  while (true) {
+    if (A.idx >= A.notes.length) { A.idx = 0; A.loopStart += A.len16 * A.step; }
+    const n = A.notes[A.idx]; const t = A.loopStart + n[0] * A.step;
+    if (t > ahead) break;
+    if (t >= A.ac.currentTime - 0.05) playNote(t, Math.max(0.06, n[1] * A.step * 0.92), n[2], n[3]);
+    A.idx++;
+  }
+}
+function startBgm() {
+  if (!A.notes) decode();
+  if (A.timer) return;
+  A.idx = 0; A.loopStart = A.ac.currentTime + 0.08;
+  A.timer = setInterval(schedule, 60); schedule();
+}
+function stopBgm() { if (A.timer) { clearInterval(A.timer); A.timer = null; } }
+// must be called from inside a click/touchend handler
+function unlock() {
+  if (!A.ac) {
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return false;
+    A.ac = new C(); A.master = A.ac.createGain(); A.master.gain.value = 0.9; A.master.connect(A.ac.destination);
+    A.bgmBus = A.ac.createGain(); A.bgmBus.gain.value = 0.85; A.bgmBus.connect(A.master);
+    if (typeof sfxInit === 'function') sfxInit(A.ac, A.master, 'assets/sfx/');
+  }
+  if (A.bgmOn && A.ac.state !== 'running') A.ac.resume();
+  if (A.bgmOn) startBgm();
+  return true;
+}
+function setBgm(on) {
+  A.bgmOn = on; try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) {}
+  if (!A.ac) return;
+  if (on) { A.ac.resume(); stopBgm(); startBgm(); } else { stopBgm(); A.ac.suspend(); } // ♪ OFF stops SFX as well
+}
+function play(name, o) { if (typeof sfx === 'function' && A.bgmOn) sfx(name, o); }
+window.HUAudio = { unlock, setBgm, play, get on() { return A.bgmOn; }, get started() { return !!A.ac; } };
+})();
+</script>
+<script>window.HU_VERSION = "v0.1.0";/* HURRY UP!! UI controller (mobile portrait first). */
+(function () {
+'use strict';
+const $ = (id) => document.getElementById(id);
+const SAVE = 'nono-hurry-up.save.v1';
+const NET = JSON.parse($('hu-network').textContent);
+const CART = JSON.parse($('hu-cartridges').textContent);
+// cartridges are pure data: any extra <script type="application/json" data-hu-cartridge> block is merged in
+document.querySelectorAll('script[data-hu-cartridge]').forEach(s => { try { const c = JSON.parse(s.textContent); (c.cartridges || []).forEach(x => CART.cartridges.push(x)); (c.network ? [c.network] : []).forEach(n => mergeNet(n)); } catch (e) { console.warn(e); } });
+function mergeNet(n) { for (const k of ['stations', 'lines', 'buses', 'walks', 'transfers']) NET[k] = (NET[k] || []).concat(n[k] || []); Object.assign(NET.furikae, n.furikae || {}); }
+const Q = new URLSearchParams(location.search);
+const HU = window.HU;
+let G = null, cart = null, map = null, timer = null, fast = Q.has('fast') ? 6 : 1, lastMoney = null, lastPhase = null;
+
+// ---------------------------------------------------------------- SFX map (nono-sfx)
+Object.assign(SFX_FILES, {
+  ui: ['select_001.mp3', 'select_002.mp3'], ok: ['confirmation_001.mp3'], back: ['back_001.mp3'], warn: ['error_004.mp3', 'question_001.mp3'],
+  end: ['error_006.mp3'], door: ['doorOpen_1.mp3'], doorClose: ['doorClose_1.mp3'], step: ['footstep_concrete_000.mp3', 'footstep_concrete_001.mp3', 'footstep_concrete_002.mp3', 'footstep_concrete_003.mp3'],
+  coin: ['handleCoins.mp3', 'handleCoins2.mp3'], bell: ['impactBell_heavy_000.mp3'], tick: ['tick_001.mp3'], notify: ['switch_002.mp3'], result: ['maximize_006.mp3'], dead: ['impactMetal_heavy_000.mp3'], thud: ['impactPunch_heavy_000.mp3'],
+});
+const S = (n, o) => window.HUAudio && HUAudio.play(n, o);
+
+// ---------------------------------------------------------------- title & BGM gate
+// First tap anywhere (start button included) only starts the music; the game starts on the 2nd tap of the start button.
+// With BGM off the start button works on the first tap. AudioContext is created inside the click/touchend handler.
+let armedAt = Infinity;
+function gate() { if (armedAt !== Infinity) return; HUAudio.unlock(); armedAt = performance.now() + 450; }
+document.addEventListener('touchend', gate, true); document.addEventListener('click', gate, true);
+$('startBtn').addEventListener('click', () => {
+  if (HUAudio.on && performance.now() < armedAt) { $('startBtn').textContent = '▶ スタート（もう一度タップ）'; return; }
+  S('ok'); $('title').classList.add('hidden'); boot();
+});
+$('bgmBtn').addEventListener('click', () => { HUAudio.setBgm(!HUAudio.on); if (HUAudio.on) HUAudio.unlock(); renderBgmBtn(); });
+function renderBgmBtn() { $('bgmBtn').textContent = HUAudio.on ? '♪' : '♪̸'; $('bgmBtn').style.opacity = HUAudio.on ? 1 : 0.5; }
+renderBgmBtn();
+$('menuBtn').addEventListener('click', openMenu);
+
+// ---------------------------------------------------------------- boot / pass issue
+function boot() {
+  let saved = null; try { saved = localStorage.getItem(SAVE); } catch (e) {}
+  if (saved) {
+    let info = ''; try { const o = JSON.parse(saved); info = (o.night ? '金曜の夜' : HU.DAYNAME[o.week.day] + '曜日') + '（' + (o.cartName || '') + '）'; } catch (e) {}
+    screen('<h2>おかえりなさい</h2><p class="small">保存された週があります：' + esc(info) + '</p>' +
+      btn('resume', '▶ 続きから', true) + btn('new', '新しい週を始める'),
+      { resume: () => resume(saved), new: () => passScreen() });
+  } else passScreen();
+}
+function passScreen(sel) {
+  sel = sel || { home: 'motoyama', work: 'kasuga' };
+  const homes = [['motoyama', '元山（松戸市）', true], ['yokosuka', '横須賀', false], ['futtsu', '富津', false], ['torami', '東浪見', false], ['urawa', '浦和', false]];
+  const works = [['kasuga', '春日（文京区小石川）'], ['kagurazaka', '神楽坂'], ['kabukicho', '歌舞伎町'], ['asakusa', '浅草'], ['kuramae', '蔵前']];
+  const all = CART.cartridges.concat(CART.pending);
+  const find = (h, w) => all.find(c => (c.home.station || c.home) === h && (c.work.station || c.work) === w);
+  const cur = find(sel.home, sel.work); const playable = cur && cur.status === 'playable';
+  let h = '<h2>定期券を発行する</h2><p class="small">自宅と勤務地を選ぶと、その区間の定期が1枚発行されます。</p><div class="sect">自宅</div>';
+  const acts = {};
+  homes.forEach(([id, name]) => { const any = all.some(c => (c.home.station || c.home) === id); h += btn('h-' + id, (sel.home === id ? '● ' : '○ ') + name, false, !any); acts['h-' + id] = () => passScreen({ home: id, work: (all.find(c => (c.home.station || c.home) === id && (c.work.station || c.work) === sel.work) ? sel.work : (all.find(c => (c.home.station || c.home) === id).work.station || all.find(c => (c.home.station || c.home) === id).work)) }); });
+  h += '<div class="sect">勤務地</div>';
+  works.forEach(([id, name]) => { const c = find(sel.home, id); h += btn('w-' + id, (sel.work === id ? '● ' : '○ ') + name + (c && c.status !== 'playable' ? '（準備中）' : ''), false, !c); acts['w-' + id] = () => passScreen({ home: sel.home, work: id }); });
+  if (cur) {
+    const viaNames = (cur.via || []).map(v => (NET.lines.find(l => l.id === v) || {}).name || v).join('・');
+    h += '<div class="pass"><div class="k">区間</div><div class="route">' + esc(cur.name.replace('←→', '→')) + '</div><div class="k">経由</div><div class="v">' + esc(viaNames) + '</div><div class="k">有効期間</div><div class="v">今週 月〜金</div></div>';
+    if (playable) { h += btn('issue', '定期を発行して1週間を始める', true); acts.issue = () => newWeek(cur); }
+    else h += '<p class="small">この区間はデータ（路線: ' + esc((cur.needs || []).join(', ')) + '）の追加待ちです。カートリッジのJSONを足すと遊べるようになります。</p>';
+  }
+  screen(h, acts);
+}
+function newWeek(c) {
+  cart = c; const seed = Q.has('seed') ? Number(Q.get('seed')) : undefined;
+  G = HU.attach(HU.newGame(NET, cart, { seed, calm: Q.has('calm') }), NET, cart);
+  startGame();
+}
+function resume(saved) {
+  try { const o = JSON.parse(saved); cart = CART.cartridges.find(c => c.id === o.cartId); G = HU.load(saved, NET, cart); } catch (e) { console.warn(e); return passScreen(); }
+  startGame();
+}
+function startGame() {
+  ['hud', 'mapwrap', 'panel'].forEach(id => $(id).classList.remove('hidden')); hideScreen();
+  if (!map) initMap();
+  lastMoney = G.week.money; render();
+}
+function initMap() {
+  const make = () => { try { map = window.HUCreateMap($('map'), G.W); render(); } catch (e) { console.warn(e); $('map').innerHTML = '<div id="nomap">3D路線図を表示できませんでした（WebGL が使えない環境です）</div>'; } };
+  if (window.HUCreateMap) make(); else window.addEventListener('humap-ready', make, { once: true });
+}
+
+// ---------------------------------------------------------------- render
+function persist() { try { const s = JSON.parse(HU.save(G)); s.cartName = cart.name; localStorage.setItem(SAVE, JSON.stringify(s)); } catch (e) {} }
+function render() {
+  if (!G) return;
+  renderHud(); renderMap(); renderLog();
+  if (G.week.money < lastMoney) S('coin'); lastMoney = G.week.money;
+  if (G.phase !== lastPhase) { if (G.phase === 'theEnd') { S('end'); S('thud'); } lastPhase = G.phase; }
+  if (G.phase === 'moving') { renderMoving(); if (!timer) timer = setInterval(step, Math.round(160 / fast)); return; }
+  if (timer) { clearInterval(timer); timer = null; }
+  persist();
+  const p = HU.prompt(G); if (!p) return;
+  if (p.screen === 'day') return dayScreen(p);
+  if (p.screen === 'week') return weekScreen(p);
+  hideScreen();
+  let h = '';
+  if (p.banner) h += '<div class="banner' + (p.banner === 'DEAD END' ? ' dead' : '') + '">' + esc(p.banner) + '</div>';
+  h += '<div id="ptitle">' + esc(p.title) + '</div><div id="ptext">' + esc(p.text || '') + '</div>';
+  const acts = {};
+  p.options.forEach(o => {
+    const tag = o.eta != null ? (isFinite(o.eta) ? HU.ts(o.eta) + (G.night ? '帰宅' : '着') : '—') : '';
+    h += '<button class="btn' + (o.std ? ' std' : '') + '" data-id="' + esc(o.id) + '"' + (o.disabled ? ' disabled' : '') + '>' + (tag ? '<span class="tag">' + esc(tag) + '</span>' : '') + esc(o.label) + '</button>';
+    if (o.sub) h += '<div class="cap">' + esc(o.sub) + '</div>';
+  });
+  $('prompt').innerHTML = h;
+  $('prompt').querySelectorAll('button[data-id]').forEach(b => b.addEventListener('click', () => act(b.dataset.id)));
+  $('panel').scrollTop = 0;
+}
+function act(id) {
+  S(id.startsWith('back') ? 'back' : 'ui');
+  const before = G.phase;
+  HU.choose(G, id);
+  if (G.phase === 'moving' && before !== 'moving') { const tr = G.trip; if (tr && tr.mode === 'walk') S('step'); }
+  render();
+}
+function step() {
+  if (!G || G.phase !== 'moving') { render(); return; }
+  const cues = HU.tick(G);
+  for (const c of cues) {
+    if (c.type === 'board') { S('bell', { vol: 0.5 }); setTimeout(() => S('doorClose'), 250); }
+    if (c.type === 'alight' || c.type === 'arrive') S('door', { vol: 0.8 });
+    if (c.type === 'step') S('step', { vol: 0.5 });
+    if (c.type === 'warn' || c.type === 'stop') S('warn');
+    if (c.type === 'info') S(c.kind === 'notify' ? 'notify' : 'tick');
+    if (c.type === 'deadend') { S('dead'); S('warn'); }
+    if (c.type === 'station') { S('tick', { vol: 0.4 }); persist(); }
+  }
+  render();
+}
+function renderHud() {
+  const h = HU.hud(G);
+  $('clock').textContent = G.phase === 'eve' || G.phase === 'eveItems' ? '--:--' : h.time;
+  $('dayl').innerHTML = (G.night ? '金曜の夜' : h.dayName + '曜日') + '<br>' + (h.weather ? h.weather.icon + ' ' + h.weather.name : '');
+  let dl = '', warn = false;
+  if (G.night && G.phase !== 'nightIntro') { const m = G.night.margin; dl = isFinite(m) && m >= 0 ? '最終接続まで<br>あと' + m + '分' : '最終接続なし'; warn = !isFinite(m) || m <= 20; }
+  else if (G.day && h.toNine != null && G.t > 0 && !['morning', 'eve', 'eveItems'].includes(G.phase)) { dl = h.toNine >= 0 ? '9:00まで<br>あと' + h.toNine + '分' : '9:00を<br>' + (-h.toNine) + '分超過'; warn = h.toNine < 15; }
+  $('deadline').innerHTML = dl; $('deadline').classList.toggle('warn', warn);
+  $('mSta').style.width = h.stamina + '%'; $('vSta').textContent = h.stamina; $('mSta').style.background = h.stamina < 30 ? 'var(--red)' : 'var(--green)';
+  $('mStr').style.width = h.baro + '%'; $('vStr').textContent = h.baro; $('mStr').style.background = h.baro < 25 ? 'var(--red)' : h.baro < 50 ? 'var(--amber)' : 'var(--cyan)';
+  $('vMoney').textContent = h.money.toLocaleString() + '円'; $('vCond').textContent = h.cond || '—';
+  $('vCrowd').textContent = G.phase === 'moving' && h.crowd ? '乗車率' + h.crowd + '%' : '';
+}
+function renderMap() {
+  if (!map) return; const v = HU.mapView(G);
+  if (G.night) { const m = G.night.margin; v.deadlineText = '最終 ' + G.cart.night.bottleneck.dep + (isFinite(m) && m >= 0 ? '　あと' + m + '分' : '　接続なし'); }
+  else if (G.day && G.day && !['eve', 'eveItems', 'morning'].includes(G.phase)) { const r = 9 * 60 - G.t; v.deadlineText = '始業 9:00　' + (r >= 0 ? 'あと' + r + '分' : r + '分'); }
+  map.update(v);
+  const W = G.W; const here = W.st[G.pos.node]; $('mapmsg').textContent = here ? '現在地：' + here.name : '';
+}
+function renderLog() {
+  const L = G.log.slice(-4);
+  $('log').innerHTML = L.map(l => '<div class="' + l.kind + '">' + esc(HU.ts(l.t) + ' ' + l.text) + '</div>').join('');
+}
+function renderMoving() {
+  const tr = G.trip, W = G.W; let h = '';
+  if (!tr) return;
+  if (tr.mode === 'ride' || tr.mode === 'bus') {
+    const L = W.lines[tr.line]; const nxt = tr.dir === 'fwd' ? tr.cur + 1 : tr.cur - 1;
+    h += '<div class="ride"><b>' + esc(L.name) + '</b>　▶ ' + esc(W.st[L.stops[tr.toIdx]].name) + 'まで<br>';
+    if (!tr.boarded) h += 'ホームで待っている（' + esc(W.st[L.stops[tr.cur]].name) + '）';
+    else h += '次は ' + esc(W.st[L.stops[nxt]] ? W.st[L.stops[nxt]].name : '') + (tr.seated ? '　（座れた）' : '');
+    h += '</div>';
+    const c = tr.crowd || 100; h += '<div class="small">乗車率 ' + c + '%</div><div class="crowd">' + [100, 150, 200, 250, 300].map(x => '<span style="background:' + (c >= x ? (x >= 250 ? 'var(--red)' : x >= 200 ? 'var(--amber)' : 'var(--green)') : '') + '"></span>').join('') + '</div>';
+  } else if (tr.mode === 'walk') h += '<div class="ride">🚶 ' + esc((W.st[tr.to] || {}).name || '') + 'へ歩いている</div>';
+  else if (tr.mode === 'taxi') h += '<div class="ride">🚕 タクシーで ' + esc((W.st[tr.to] || {}).name || '') + 'へ</div>';
+  else if (tr.mode === 'shuttle') h += '<div class="ride">🚌 振替バス' + (G.t < tr.dep ? '：列に並んでいる（' + (tr.dep - G.t) + '分）' : '：' + esc(W.st[tr.to].name) + 'へ') + '</div>';
+  else if (tr.mode === 'spot') h += '<div class="ride">🍺 ' + esc(tr.spot.name) + 'にいる（あと' + (tr.arr - G.t) + '分）</div>';
+  else if (tr.mode === 'wait') h += '<div class="ride">様子を見ている…</div>';
+  if ((tr.mode === 'ride' || tr.mode === 'bus') && tr.boarded) h += '<button class="btn" id="alightBtn">' + (G.wantAlight ? '✔ 次の駅で降りる（予約済み）' : '次の駅で降りる') + '</button>';
+  h += '<button class="btn" id="fastBtn">' + (fast > 1 ? '⏩ 早送り中（タップで通常）' : '⏩ 早送り') + '</button>';
+  $('prompt').innerHTML = h;
+  const ab = $('alightBtn'); if (ab) ab.onclick = () => { G.wantAlight = !G.wantAlight; S('ui'); renderMoving(); };
+  $('fastBtn').onclick = () => { fast = fast > 1 ? 1 : 6; S('ui'); if (timer) { clearInterval(timer); timer = null; } render(); };
+}
+
+// ---------------------------------------------------------------- result screens
+function dayScreen(p) {
+  const r = p.result; const J = { ontime: '定時出社', slide: '滑り込み', late: '遅刻', absent: '欠勤' }[r.judge];
+  S('result');
+  let h = '<h2>' + HU.DAYNAME[r.day] + '曜日の結果</h2><div class="card"><div class="big judge-' + r.judge + '">' + J + '</div>' +
+    '<div style="font-size:16px;margin:4px 0 8px;font-weight:700">' + esc(r.comment) + '</div>' +
+    '<table class="wk">' +
+    (r.judge !== 'absent' ? '<tr><td>到着</td><td class="num">' + HU.ts(r.arrive) + (r.late ? '（' + r.late + '分遅れ）' : '') + '</td></tr>' : '') +
+    '<tr><td>出発</td><td class="num">' + (r.departAt ? HU.ts(r.departAt) : '—') + '</td></tr>' +
+    '<tr><td>残り体力</td><td class="num">' + r.stamina + '</td></tr><tr><td>ストレス</td><td class="num">' + r.stress + '（バロメーター残 ' + (100 - r.stress) + '）</td></tr>' +
+    '<tr><td>支出</td><td class="num">' + r.spent.toLocaleString() + '円</td></tr><tr><td>天気・体調</td><td class="num">' + HU.WEATHER[r.weather].name + '・' + r.cond + '</td></tr>' +
+    (r.theEnd ? '<tr><td colspan="2" style="color:var(--red)">THE END（遅刻確定）を経験した</td></tr>' : '') +
+    (r.sweaty ? '<tr><td colspan="2">汗だくで到着（着替えなし）</td></tr>' : '') + (r.badge ? '<tr><td colspan="2">社員証を忘れて手続き</td></tr>' : '') +
+    '</table></div><p class="small">ストレスは半分が翌日に持ち越されます。所持金は週単位です（残り ' + G.week.money.toLocaleString() + '円）。</p>';
+  const acts = {}; p.options.forEach(o => { h += btn(o.id, o.label, true); acts[o.id] = () => { HU.choose(G, o.id); hideScreen(); render(); }; });
+  screen(h, acts);
+}
+function weekScreen(p) {
+  const F = G.week.final; const N = F.night; S('result');
+  const J = { ontime: '定時', slide: '滑り込み', late: '遅刻', absent: '欠勤' };
+  let h = '<h2>週の評価</h2><div class="card"><div class="rank">' + F.rank + '</div><div class="small" style="text-align:center">定時 ' + F.ontime + '日・遅刻合計 ' + F.lateMin + '分・週の支出 ' + F.spent.toLocaleString() + '円・週末のストレス ' + F.endStress + '</div></div>';
+  h += '<div class="card"><table class="wk"><tr><th>曜日</th><th>結果</th><th class="num">到着</th><th>一言</th></tr>';
+  for (const r of G.week.results) h += '<tr><td>' + HU.DAYNAME[r.day] + '</td><td class="judge-' + r.judge + '">' + J[r.judge] + '</td><td class="num">' + (r.arrive ? HU.ts(r.arrive) : '—') + '</td><td>' + esc(r.comment) + '</td></tr>';
+  if (N) h += '<tr><td>金夜</td><td>' + ({ home: '帰宅', taxi: 'タクシー', capsule: 'カプセル' }[N.outcome] || '') + '</td><td class="num">' + (N.homeAt != null ? HU.ts(N.homeAt) : '—') + '</td><td>' + esc(N.hitokoto) + '</td></tr>';
+  h += '</table></div>';
+  if (N) {
+    h += '<div class="sect">その夜の一言</div><div class="card hitokoto">「' + esc(N.hitokoto) + '」</div>';
+    h += '<div class="sect">帰宅時刻と最終接続までの余裕</div><div class="card"><div class="big" style="font-size:24px">' + (N.outcome === 'capsule' ? '帰宅できず（翌朝 ' + HU.ts(N.homeAt) + ' 帰宅）' : HU.ts(N.homeAt) + ' 帰宅') + '</div><div>' + esc(N.marginText || '') + '</div></div>';
+    h += '<div class="sect">その夜の収支</div><div class="card"><table class="wk">';
+    for (const e of N.ledger) h += '<tr><td>' + esc(e.label) + '</td><td class="num" style="color:' + (e.amount >= 0 ? 'var(--green)' : 'var(--red)') + '">' + (e.amount >= 0 ? '＋' : '−') + Math.abs(e.amount).toLocaleString() + '円</td></tr>';
+    if (!N.ledger.length) h += '<tr><td colspan="2" class="small">出入りなし</td></tr>';
+    h += '<tr><th>収入（残業代）</th><th class="num">＋' + N.income.toLocaleString() + '円</th></tr><tr><th>支出（運賃・寄り道・タクシー／カプセル等）</th><th class="num">−' + N.expense.toLocaleString() + '円</th></tr><tr><th>差し引き</th><th class="num" style="color:' + (N.net >= 0 ? 'var(--green)' : 'var(--red)') + '">' + (N.net >= 0 ? '＋' : '−') + Math.abs(N.net).toLocaleString() + '円</th></tr></table></div>';
+    h += '<div class="sect">ストレスバロメーター（夜の推移）</div><div class="card">' + baroChart(N) + '</div>';
+    h += '<div class="sect">体力の推移</div><div class="card">' + staChart(N) + '</div>';
+  } else h += '<p class="small">金曜は欠勤だったため、帰宅編は発生しませんでした。</p>';
+  const acts = { newweek: () => { try { localStorage.removeItem(SAVE); } catch (e) {} HU.choose(G, 'newweek'); G = null; passScreen(); } };
+  h += btn('newweek', '次の週へ（新しい定期を発行）', true);
+  try { localStorage.removeItem(SAVE); } catch (e) {}
+  screen(h, acts);
+}
+function chartFrame(N, series, color, labelFn) {
+  const tr = N.trace; if (tr.length < 2) return '<div class="small">記録なし</div>';
+  const W = 320, H = 130, pl = 30, pr = 6, pt = 8, pb = 20;
+  const t0 = tr[0][0], t1 = tr[tr.length - 1][0];
+  const X = t => pl + (t - t0) / Math.max(1, t1 - t0) * (W - pl - pr), Y = v => pt + (1 - v / 100) * (H - pt - pb);
+  let path = 'M' + X(tr[0][0]) + ',' + Y(series(tr[0]));
+  for (const p of tr) path += 'L' + X(p[0]).toFixed(1) + ',' + Y(series(p)).toFixed(1);
+  const area = path + 'L' + X(t1) + ',' + Y(0) + 'L' + X(t0) + ',' + Y(0) + 'Z';
+  let g = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="display:block">';
+  g += '<defs><linearGradient id="gb' + color.slice(1) + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + color + '" stop-opacity=".7"/><stop offset="1" stop-color="' + color + '" stop-opacity=".05"/></linearGradient></defs>';
+  for (const v of [0, 25, 50, 75, 100]) g += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="#26324d" stroke-width="1"/><text x="2" y="' + (Y(v) + 4) + '" fill="#93a1c2" font-size="9">' + v + '</text>';
+  for (let t = Math.ceil(t0 / 60) * 60; t <= t1; t += 60) g += '<text x="' + X(t) + '" y="' + (H - 6) + '" fill="#93a1c2" font-size="9" text-anchor="middle">' + HU.ts(t) + '</text>';
+  g += '<path d="' + area + '" fill="url(#gb' + color.slice(1) + ')"/><path d="' + path + '" fill="none" stroke="' + color + '" stroke-width="2"/>';
+  if (labelFn) g += labelFn(X, Y);
+  return g + '</svg>';
+}
+function baroChart(N) {
+  // the barometer shows what is LEFT (100 - stress): valleys = stress went up, peaks = recovered
+  const lab = (X, Y) => {
+    const anc = (x) => x > 280 ? 'end' : x < 50 ? 'start' : 'middle';
+    const mn = N.trace.reduce((m, p) => p[1] > m[1] ? p : m, N.trace[0]);
+    const mx = N.trace.reduce((m, p) => p[1] < m[1] ? p : m, N.trace[0]);
+    return '<circle cx="' + X(mn[0]) + '" cy="' + Y(100 - mn[1]) + '" r="3" fill="#ff4d6d"/><text x="' + X(mn[0]) + '" y="' + (Y(100 - mn[1]) + 13) + '" fill="#ff8fa3" font-size="9" text-anchor="' + anc(X(mn[0])) + '">谷 ' + HU.ts(mn[0]) + '</text>' +
+      '<circle cx="' + X(mx[0]) + '" cy="' + Y(100 - mx[1]) + '" r="3" fill="#3ddc84"/><text x="' + X(mx[0]) + '" y="' + (Y(100 - mx[1]) - 6) + '" fill="#9ff0c0" font-size="9" text-anchor="' + anc(X(mx[0])) + '">山 ' + HU.ts(mx[0]) + '</text>';
+  };
+  const cur = 100 - N.trace[N.trace.length - 1][1];
+  let meter = '<div class="meter" style="font-size:12px;margin-bottom:6px">夜の始まり ' + (100 - N.trace[0][1]) + ' → 帰り着いた時 ' + cur + '<div class="bar"><i style="width:' + cur + '%;background:' + (cur < 25 ? 'var(--red)' : cur < 50 ? 'var(--amber)' : 'var(--cyan)') + '"></i></div></div>';
+  const sp = N.spots.length ? '<div class="small">寄り道：' + N.spots.map(s => esc(s.name) + '（' + s.mins + '分・ストレス' + (s.dStress <= 0 ? s.dStress : '+' + s.dStress) + '）').join('、') + '</div>' : '<div class="small">寄り道なし</div>';
+  return meter + chartFrame(N, p => 100 - p[1], '#7fe3ff', lab) + sp;
+}
+function staChart(N) { return chartFrame(N, p => p[2], '#3ddc84', null) + '<div class="small">夜の始まり ' + N.trace[0][2] + ' → 最後 ' + N.trace[N.trace.length - 1][2] + '</div>'; }
+
+// ---------------------------------------------------------------- menu & helpers
+function openMenu() {
+  S('ui'); $('menu').classList.remove('hidden');
+  $('menuSheet').innerHTML = btn('m-bgm', HUAudio.on ? '♪ BGM・効果音をオフにする' : '♪ BGM・効果音をオンにする') + btn('m-reset', 'この週を最初からやり直す') + btn('m-close', '閉じる', true) +
+    '<p class="small">遅延・事故・混雑はすべてゲーム内の架空の出来事です。実在の運行情報とは関係ありません。駅名・路線名は実在のもの、所要時間・運賃・終電は概数です。BGM：シューベルト「軍隊行進曲」第1番（楽譜：Mutopia Project, Public Domain）をFM音源で合成。効果音：Kenney (CC0)。</p>';
+  const m = { 'm-bgm': () => { HUAudio.setBgm(!HUAudio.on); if (HUAudio.on) HUAudio.unlock(); renderBgmBtn(); closeMenu(); }, 'm-reset': () => { try { localStorage.removeItem(SAVE); } catch (e) {} closeMenu(); if (timer) { clearInterval(timer); timer = null; } G = null; ['hud', 'mapwrap', 'panel'].forEach(id => $(id).classList.add('hidden')); passScreen(); }, 'm-close': closeMenu };
+  $('menuSheet').querySelectorAll('button[data-a]').forEach(b => b.onclick = () => m[b.dataset.a]());
+}
+function closeMenu() { $('menu').classList.add('hidden'); }
+function btn(a, label, primary, disabled) { return '<button class="btn' + (primary ? ' primary' : '') + '" data-a="' + a + '"' + (disabled ? ' disabled' : '') + '>' + esc(label) + '</button>'; }
+function screen(html, acts) { const s = $('screen'); s.innerHTML = html; s.classList.remove('hidden'); s.scrollTop = 0; s.querySelectorAll('button[data-a]').forEach(b => b.onclick = () => { S('ui'); acts[b.dataset.a] && acts[b.dataset.a](); }); }
+function hideScreen() { $('screen').classList.add('hidden'); }
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+window.HUGame = { get G() { return G; } };
+})();
+</script>
+<script type="module">
+/* HURRY UP!! 3D route map (Three.js). "意味もなく3D": the network floats in layers —
+   surface lines high, subways low, the deep Oedo line lowest. Shows current position, delayed /
+   suspended sections and the time left to the deadline (9:00 or the last connection). */
+import * as THREE from 'three';
+
+const LAYER_Y = { surface: 1.6, subway: 0.5, deep: -0.4, bus: 2.6, walk: 2.2 };
+const ORIGIN = [0, 0];
+function warp(x, z) { // spread the dense centre, compress the long suburban arms (keeps directions)
+  const r = Math.hypot(x, z); if (r < 1e-6) return [0, 0];
+  const r2 = 5.2 * Math.log(1 + r / 1.3); return [x / r * r2, z / r * r2];
+}
+function createMap(container, world) {
+  const W = world;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.setClearColor(0x0b0f1a, 1);
+  container.appendChild(renderer.domElement);
+  const scene = new THREE.Scene(); scene.fog = new THREE.Fog(0x0b0f1a, 30, 70);
+  const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.55)); const dl = new THREE.DirectionalLight(0xffffff, 0.9); dl.position.set(5, 12, 8); scene.add(dl);
+  // grid "ground"
+  const grid = new THREE.GridHelper(60, 30, 0x1e2a44, 0x152036); grid.position.y = -1.2; scene.add(grid);
+
+  const P = {}; for (const id in W.st) { const s = W.st[id]; const [x, z] = warp(s.pos3d[0], s.pos3d[2]); P[id] = [x, z]; }
+  let cx = 0, cz = 0, n = 0; for (const id in P) { cx += P[id][0]; cz += P[id][1]; n++; } cx /= n; cz /= n;
+  for (const id in P) { P[id][0] -= cx; P[id][1] -= cz; }
+  const yOf = (L) => L.kind === 'bus' ? LAYER_Y.bus : (LAYER_Y[L.layer] ?? 1);
+  const v3 = (id, y) => new THREE.Vector3(P[id][0], y, P[id][1]);
+
+  const lineObjs = {}; const stationY = {};
+  for (const lid in W.lines) {
+    const L = W.lines[lid]; const y = yOf(L);
+    const pts = L.stops.map(s => v3(s, y));
+    const color = new THREE.Color(L.color);
+    let mesh;
+    if (L.kind === 'bus') {
+      const g = new THREE.BufferGeometry().setFromPoints(pts);
+      mesh = new THREE.Line(g, new THREE.LineDashedMaterial({ color, dashSize: 0.3, gapSize: 0.2 })); mesh.computeLineDistances();
+    } else {
+      const curve = pts.length > 2 ? new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.2) : new THREE.LineCurve3(pts[0], pts[1]);
+      mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(8, pts.length * 12), 0.09, 8, false), new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.45, roughness: 0.5 }));
+    }
+    scene.add(mesh); lineObjs[lid] = { mesh, y, pts };
+    for (const s of L.stops) (stationY[s] = stationY[s] || new Set()).add(y);
+  }
+  // walking links (white dots)
+  for (const w of W.walks) {
+    const ya = Math.max(...(stationY[w.a] || new Set([LAYER_Y.walk]))), yb = Math.max(...(stationY[w.b] || new Set([LAYER_Y.walk])));
+    const g = new THREE.BufferGeometry().setFromPoints([v3(w.a, ya), v3(w.b, yb)]);
+    const l = new THREE.Line(g, new THREE.LineDashedMaterial({ color: 0xcfd8e6, dashSize: 0.08, gapSize: 0.12, transparent: true, opacity: 0.55 })); l.computeLineDistances(); scene.add(l);
+  }
+  // stations: a bead per layer + a vertical pillar for transfer stations
+  const stTop = {};
+  const beadG = new THREE.SphereGeometry(0.13, 12, 10), bigG = new THREE.SphereGeometry(0.22, 16, 12);
+  for (const id in P) {
+    const ys = [...(stationY[id] || new Set([LAYER_Y.walk]))].sort((a, b) => a - b);
+    const big = ys.length > 1 || (W.linesAt[id] || []).length > 1 || W.st[id].kind !== 'station';
+    for (const y of ys) { const m = new THREE.Mesh(big ? bigG : beadG, new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: big ? 0x99aacc : 0x445566, emissiveIntensity: big ? 0.8 : 0.4 })); m.position.copy(v3(id, y)); scene.add(m); }
+    if (ys.length > 1) { const h = ys[ys.length - 1] - ys[0]; const c = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, h, 6), new THREE.MeshBasicMaterial({ color: 0x8899bb, transparent: true, opacity: 0.6 })); c.position.copy(v3(id, ys[0] + h / 2)); scene.add(c); }
+    stTop[id] = ys[ys.length - 1];
+  }
+  // labels
+  function label(text, color, scale) {
+    const c = document.createElement('canvas'); const ctx = c.getContext('2d'); const fs = 44;
+    ctx.font = 'bold ' + fs + 'px system-ui, sans-serif'; const w = Math.ceil(ctx.measureText(text).width) + 24; c.width = w; c.height = fs + 20;
+    ctx.font = 'bold ' + fs + 'px system-ui, sans-serif'; ctx.fillStyle = 'rgba(8,12,22,0.72)'; ctx.fillRect(0, 0, w, c.height);
+    ctx.fillStyle = color || '#ffd27a'; ctx.textBaseline = 'middle'; ctx.fillText(text, 12, c.height / 2 + 2);
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
+    const s = (scale || 0.55); sp.scale.set(s * w / c.height, s, 1); sp.renderOrder = 10; return sp;
+  }
+  const LABELED = ['home', 'motoyama', 'matsudo', 'kitasenju', 'ueno', 'akihabara', 'otemachi', 'kasuga', 'office', 'higashimatsudo', 'minaminagareyama', 'oshiage', 'kuramae', 'iidabashi', 'nishinippori', 'keiseitsudanuma', 'uenookachimachi', 'suidobashi'];
+  for (const id of LABELED) if (P[id]) { const sp = label(W.st[id].name, id === 'office' || id === 'home' ? '#7fe3ff' : '#e8eefc', id === 'office' || id === 'home' ? 0.62 : 0.46); sp.position.copy(v3(id, (stTop[id] ?? 1) + 0.55)); scene.add(sp); }
+
+  // dynamic objects
+  const me = new THREE.Mesh(new THREE.SphereGeometry(0.3, 20, 16), new THREE.MeshBasicMaterial({ color: 0xffb000 }));
+  const halo = new THREE.Mesh(new THREE.SphereGeometry(0.55, 20, 16), new THREE.MeshBasicMaterial({ color: 0xffb000, transparent: true, opacity: 0.25 }));
+  scene.add(me); scene.add(halo);
+  const meLight = new THREE.PointLight(0xffb000, 2, 6); scene.add(meLight);
+  const disGroup = new THREE.Group(); scene.add(disGroup);
+  const targetRing = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.05, 8, 40), new THREE.MeshBasicMaterial({ color: 0x7fe3ff })); targetRing.rotation.x = Math.PI / 2; scene.add(targetRing);
+  const lastRing = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.06, 8, 40), new THREE.MeshBasicMaterial({ color: 0xff4d6d })); lastRing.rotation.x = Math.PI / 2; lastRing.visible = false; scene.add(lastRing);
+  let deadlineSprite = null, deadlineText = '';
+  let lastDisKey = '';
+
+  function segmentPoints(lid, a, b, lift) {
+    const L = W.lines[lid]; const o = lineObjs[lid]; if (!o) return null;
+    const lo = Math.min(a, b), hi = Math.max(a, b); const pts = [];
+    for (let i = lo; i <= hi; i++) { const p = o.pts[i].clone(); p.y += lift; pts.push(p); }
+    if (pts.length < 2) return null; return pts;
+  }
+  function rebuildDisruptions(list) {
+    while (disGroup.children.length) { const c = disGroup.children.pop(); c.geometry.dispose(); }
+    for (const d of list) {
+      const pts = segmentPoints(d.line, d.a, d.b, d.kind === 'suspend' ? 0.5 : 0.0); if (!pts) continue;
+      const curve = new THREE.CatmullRomCurve3(pts);
+      const m = new THREE.Mesh(new THREE.TubeGeometry(curve, pts.length * 10, d.kind === 'suspend' ? 0.16 : 0.15, 8, false), new THREE.MeshBasicMaterial({ color: d.kind === 'suspend' ? 0xff2244 : 0xff7a00, transparent: true, opacity: 0.85 }));
+      m.userData.kind = d.kind; disGroup.add(m);
+    }
+  }
+  // camera: auto-rotate + drag / pinch / wheel
+  let yaw = 0.6, pitch = 0.78, distC = 26, auto = true, lastUser = 0, focus = new THREE.Vector3(0, 0, 0), focusGoal = new THREE.Vector3();
+  const el = renderer.domElement; el.style.touchAction = 'none';
+  const ptrs = new Map(); let pinch0 = 0;
+  el.addEventListener('pointerdown', e => { ptrs.set(e.pointerId, [e.clientX, e.clientY]); el.setPointerCapture(e.pointerId); auto = false; lastUser = performance.now(); });
+  el.addEventListener('pointermove', e => {
+    if (!ptrs.has(e.pointerId)) return; const [px, py] = ptrs.get(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+    if (ptrs.size === 1) { yaw -= (e.clientX - px) * 0.008; pitch = Math.max(0.25, Math.min(1.45, pitch + (e.clientY - py) * 0.006)); }
+    else if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch0) distC = Math.max(8, Math.min(55, distC * pinch0 / d)); pinch0 = d; }
+    lastUser = performance.now();
+  });
+  const up = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch0 = 0; };
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  el.addEventListener('wheel', e => { e.preventDefault(); distC = Math.max(8, Math.min(55, distC * (1 + Math.sign(e.deltaY) * 0.08))); lastUser = performance.now(); auto = false; }, { passive: false });
+
+  let view = null; let t0 = performance.now();
+  function resize() { const w = container.clientWidth, h = container.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+  new ResizeObserver(resize).observe(container); resize();
+  function posOf(v) {
+    if (v.train) {
+      const tr = v.train; let ya, yb;
+      if (tr.line && lineObjs[tr.line]) { ya = yb = lineObjs[tr.line].y; } else { ya = (stTop[tr.from] ?? 1); yb = (stTop[tr.to] ?? 1); }
+      if (tr.walk === 'taxi' || tr.walk === 'shuttle') { ya += 0.9; yb += 0.9; }
+      return v3(tr.from, ya).lerp(v3(tr.to, yb), tr.p);
+    }
+    const id = v.pos; return v3(id, (stTop[id] ?? 1) + 0.05);
+  }
+  function frame(now) {
+    const dt = (now - t0) / 1000; t0 = now;
+    if (!auto && now - lastUser > 6000) auto = true;
+    if (auto) yaw += dt * 0.12;
+    if (view) {
+      const p = posOf(view); me.position.lerp(p, 0.25); halo.position.copy(me.position); meLight.position.copy(me.position);
+      focusGoal.set(me.position.x * 0.55, 0, me.position.z * 0.55); focus.lerp(focusGoal, 0.04);
+      const s = 1 + 0.25 * Math.sin(now / 220); halo.scale.setScalar(s);
+      const tg = view.target; targetRing.position.copy(v3(tg, (stTop[tg] ?? 1) + 0.02)); targetRing.rotation.z += dt; targetRing.scale.setScalar(1 + 0.15 * Math.sin(now / 300));
+      disGroup.children.forEach(c => { c.material.opacity = 0.55 + 0.4 * Math.abs(Math.sin(now / (c.userData.kind === 'suspend' ? 260 : 420))); });
+      if (view.lastConn) { lastRing.visible = true; lastRing.position.copy(v3(view.lastConn.station, (stTop[view.lastConn.station] ?? 1) + 0.02)); lastRing.scale.setScalar(1 + 0.2 * Math.sin(now / 180)); } else lastRing.visible = false;
+    }
+    camera.position.set(focus.x + distC * Math.cos(pitch) * Math.sin(yaw), focus.y + distC * Math.sin(pitch), focus.z + distC * Math.cos(pitch) * Math.cos(yaw));
+    camera.lookAt(focus);
+    renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  return {
+    update(v) {
+      view = v;
+      const key = JSON.stringify(v.disruptions); if (key !== lastDisKey) { lastDisKey = key; rebuildDisruptions(v.disruptions); }
+      // deadline badge: at the target (morning: 9:00) or at the bottleneck station (night: last connection)
+      const txt = v.deadlineText || '';
+      if (txt !== deadlineText) {
+        deadlineText = txt; if (deadlineSprite) { scene.remove(deadlineSprite); deadlineSprite.material.map.dispose(); }
+        if (txt) { deadlineSprite = label(txt, v.night ? '#ff8fa3' : '#7fe3ff', 0.6); const at = v.lastConn ? v.lastConn.station : v.target; deadlineSprite.position.copy(v3(at, (stTop[at] ?? 1) + 1.35)); scene.add(deadlineSprite); }
+      }
+    },
+  };
+}
+
+window.HUCreateMap = createMap;
+window.dispatchEvent(new Event('humap-ready'));
+</script>
+</body>
+</html>
