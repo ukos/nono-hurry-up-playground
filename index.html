@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0f1a">
-<meta name="hu-version" content="v0.3.1">
+<meta name="hu-version" content="v0.3.2">
 <title>HURRY UP!! ― Rush Hour Survival</title>
 <link rel="icon" href="assets/hurry-up-icon-32.png" sizes="32x32">
 <link rel="icon" href="assets/hurry-up-icon-192.png" sizes="192x192">
@@ -28,11 +28,11 @@ button { font:inherit; color:inherit; }
 #title { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; padding:18px; gap:18px; background:#000; z-index:20; }
 #title img { width:100%; border-radius:10px; box-shadow:0 0 40px rgba(255,176,0,.18); }
 /* screens */
-.screen { position:absolute; inset:0; padding:16px 14px calc(16px + env(safe-area-inset-bottom)); overflow-y:auto; background:var(--bg); z-index:15; }
+.screen { position:absolute; inset:0; padding:calc(16px + env(safe-area-inset-top)) 14px calc(16px + env(safe-area-inset-bottom)); overflow-y:auto; background:var(--bg); z-index:15; }
 .screen h2 { font-size:19px; margin:6px 0 12px; }
 .hidden { display:none !important; }
 /* HUD */
-#hud { padding:8px 10px 6px; padding-top:calc(8px + env(safe-area-inset-top)); background:#060912; border-bottom:1px solid var(--line); }
+#hud { padding:8px 10px 6px; padding-top:calc(16px + env(safe-area-inset-top)); background:#060912; border-bottom:1px solid var(--line); }
 .hrow { display:flex; align-items:center; gap:8px; }
 #clock { font-family:"DSEG7 Classic","Courier New",ui-monospace,monospace; font-size:30px; font-weight:700; color:var(--amber); text-shadow:0 0 10px rgba(255,176,0,.65); letter-spacing:1px; min-width:96px; font-variant-numeric:tabular-nums; }
 #dayl { font-size:12px; color:var(--dim); line-height:1.3; }
@@ -49,7 +49,7 @@ button { font:inherit; color:inherit; }
 #scap { position:absolute; left:8px; bottom:6px; font-size:11px; color:#fff; background:rgba(0,0,0,.55); padding:2px 8px; border-radius:10px; pointer-events:none; max-width:80%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 #mapwrap { position:fixed; inset:0; z-index:40; background:#05070d; }
 #mapclose { position:absolute; left:50%; transform:translateX(-50%); bottom:calc(14px + env(safe-area-inset-bottom)); width:min(92vw,480px); z-index:2; }
-#evwin { position:fixed; left:50%; top:calc(56px + env(safe-area-inset-top)); transform:translateX(-50%); width:min(94vw,560px); z-index:50; border-radius:14px; overflow:hidden; border:3px solid #f2c94c; box-shadow:0 10px 40px rgba(0,0,0,.7), 0 0 0 2px #000 inset; background:#000; animation:evpop .18s steps(3) both; cursor:pointer; }
+#evwin { position:fixed; left:50%; top:calc(56px + env(safe-area-inset-top)); transform:translateX(-50%); width:min(78vw,440px); z-index:50; border-radius:14px; overflow:hidden; border:3px solid #f2c94c; box-shadow:0 10px 40px rgba(0,0,0,.7), 0 0 0 2px #000 inset; background:#000; animation:evpop .18s steps(3) both; cursor:pointer; }
 #evwin.packed { border-color:#ff3c5a; animation:evpop .18s steps(3) both, evshake .25s steps(2) infinite .2s; }
 #evwin canvas { display:block; width:100%; aspect-ratio:4/3; image-rendering:pixelated; image-rendering:crisp-edges; }
 .evcap { font-size:14px; padding:8px 12px; color:#fff; background:#0d1222; border-top:2px solid #000; }
@@ -58,7 +58,7 @@ button { font:inherit; color:inherit; }
 @keyframes evshake { 50% { transform:translateX(calc(-50% + 2px)); } }
 #map { position:absolute; inset:0; overflow:hidden; }
 #map canvas { display:block; width:100% !important; height:100% !important; }
-#mapmsg { position:absolute; left:8px; top:8px; font-size:11px; color:var(--dim); pointer-events:none; }
+#mapmsg { position:absolute; left:8px; top:calc(10px + env(safe-area-inset-top)); font-size:11px; color:var(--dim); pointer-events:none; }
 #maplegend { position:absolute; right:8px; bottom:6px; font-size:10px; color:var(--dim); pointer-events:none; text-align:right; line-height:1.4; }
 #panel { flex:1; overflow-y:auto; padding:8px 12px calc(12px + env(safe-area-inset-bottom)); }
 #log { font-size:12px; color:var(--dim); margin-bottom:8px; line-height:1.45; }
@@ -89,6 +89,8 @@ table.wk td.num, table.wk th.num { text-align:right; font-variant-numeric:tabula
 #menu .sheet { width:100%; background:var(--panel); padding:14px; border-radius:14px 14px 0 0; padding-bottom:calc(14px + env(safe-area-inset-bottom)); }
 .btn.warnbtn { border-color:var(--red); color:#ffb3c0; }
 #nomap { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; color:var(--dim); padding:20px; }
+/* portrait-first design: in landscape the same portrait column is kept, just narrower and with a shorter scene band */
+@media (orientation: landscape) { #app { max-width:460px; } #scenewrap { height:36vh; min-height:108px; } }
 </style>
 </head>
 <body>
@@ -1500,7 +1502,13 @@ window.HUAudio = { unlock, setBgm, play, get on() { return A.bgmOn; }, get start
     ['#c7465a', '#2f3042', '#1a1a1a', '#f2c7a3'], ['#2f4f7f', '#2b2b2b', '#2a1d14', '#dfae86'], ['#f4f0e6', '#4b5d3a', '#3a2516', '#eebf98'],
   ];
   // person: (x,y)=feet; pose 'walk'|'stand'|'front'|'sit'|'run'; fr = frame
+  // PSCALE: temporary draw scale for person() (used by the event window, whose door art is ~2x the band's scale)
+  let PSCALE = 1;
   function person(c, x, y, pose, fr, pi, flip, hero, small) {
+    if (PSCALE !== 1) { c.save(); c.translate(x, y); c.scale(PSCALE, PSCALE); personDraw(c, 0, 0, pose, fr, pi, flip, hero, small); c.restore(); return; }
+    personDraw(c, x, y, pose, fr, pi, flip, hero, small);
+  }
+  function personDraw(c, x, y, pose, fr, pi, flip, hero, small) {
     const sz = small ? '-s' : '';
     if (hero && spr(c, 'hero-' + (pose === 'run' ? 'walk' : pose) + (pose === 'walk' || pose === 'run' ? '-' + (fr % 4) : '') + sz, x, y, flip)) return;
     if (!hero && spr(c, 'pax-' + (pose === 'stand' ? 'front' : pose) + '-' + (pi % 6) + sz, x, y - (pose === 'walk' && fr % 2 ? 1 : 0), flip)) return;
@@ -1584,7 +1592,7 @@ window.HUAudio = { unlock, setBgm, play, get on() { return A.bgmOn; }, get start
       if (s.k === 'bus') bus(c, cx - 50, car + bob, n, s.shuttle);
       else if (s.k === 'taxi') taxi(c, cx - 29, car + bob, n);
       else if (s.k === 'busstop') { R(c, '#3a3f4a', cx + 26, feet - 30, 2, 30); R(c, '#2fae62', cx + 21, feet - 34, 12, 9); person(c, cx, feet, 'stand', 0, 0, false, true, true); person(c, cx - 14, feet, 'stand', 0, 2, false, false, true); }
-      else person(c, cx, feet + (s.tired && fr % 4 === 1 ? 1 : 0), moving ? 'walk' : 'stand', moving ? (s.tired ? Math.floor(fr / 2) : fr) : 0, 0, false, true, true);
+      else person(c, cx, feet + (s.tired && fr % 4 === 1 ? 1 : 0), moving ? 'walk' : 'stand', moving ? (s.tired ? Math.floor(fr / 2) : fr) : 0, 0, true, true, true); // walk art faces left; the world scrolls left (travel = rightward), so flip to face the way he goes
       if (s.tired) R(c, '#9ad0ff', cx + 5, feet - 22 + (fr % 3), 1, 2);
     } else if (s.k === 'ferry') {
       const fy = ground - 14;
@@ -1698,7 +1706,8 @@ window.HUAudio = { unlock, setBgm, play, get on() { return A.bgmOn; }, get start
     if (inside) { const sw = inside.width * 0.34, sx = (inside.width - sw) / 2; c.drawImage(inside, sx, inside.height * 0.12, sw, inside.height * 0.84, dx, dy, dw, dh); }
     else { R(c, '#f4ecd2', dx, dy, dw, dh); R(c, '#c9b98a', dx, dy + dh - 14, dw, 14); }
     const crowdIn = Math.min(6, Math.ceil(ev.lv.n / 5));
-    for (let i = 0; i < crowdIn; i++) person(c, dx + 7 + (i * 9) % Math.max(10, dw - 12), dy + dh - (i > 2 ? 0 : 4), 'front', 0, i + 1, false, false, true);
+    PSCALE = 1.6; // door art is ~73px tall; full-size people at 1.6x match its scale (the -s mini sprites read as 1/3 of the door)
+    for (let i = 0; i < crowdIn; i++) person(c, dx + 7 + (i * 9) % Math.max(10, dw - 12), dy + dh - (i > 2 ? 0 : 4), 'front', 0, i + 1, false, false, false);
     // door leaves slide apart in 4 steps
     const leaf = Math.round(dw / 2 * (1 - opened / 4));
     if (leaf > 0) {
@@ -1716,16 +1725,19 @@ window.HUAudio = { unlock, setBgm, play, get on() { return A.bgmOn; }, get start
     }
     if (!IMG[bgName]) { R(c, '#6d737d', dx - 2, dy - 2, dw + 4, 2); R(c, '#6d737d', dx - 2, dy, 2, dh); R(c, '#6d737d', dx + dw, dy, 2, dh); }
     // people stepping off: down from the doorway, then away left / right along the platform
+    PSCALE = 2; // platform scale: people stand ~door height, not 1/3 of it
     if (opened >= 4) {
       for (let i = 0; i < ev.offN; i++) {
         const k = Math.min(1, Math.max(0, outK * (ev.offN + 1) - i)); if (k <= 0) continue;
         const left = i % 2 === 0; const x = EW / 2 + (left ? -1 : 1) * (k < 0.25 ? 2 : 2 + (k - 0.25) * 110);
         const y = k < 0.25 ? Math.round(dy + dh + (floor - dy - dh) * (k / 0.25)) : floor;
-        person(c, x, y, 'walk', Math.floor(k * 12), i + 2, left);
+        PSCALE = k < 0.25 ? 1.6 : 2; // while still in the doorway, keep heads inside the door frame
+        person(c, x, y, 'walk', Math.floor(k * 12), i + 2, !left); // walk art faces left: flip when moving right, not when moving left
       }
-      if (outK > 0.6) person(c, EW / 2 - 44 + Math.round((outK - 0.6) * 110), floor, 'walk', Math.floor(outK * 14), 0, false, true);
-      else person(c, EW / 2 - 44, floor, 'stand', 0, 0, false, true);
-    } else person(c, EW / 2 - 44, floor, 'stand', 0, 0, false, true);
+      if (outK > 0.6) person(c, EW / 2 - 44 + Math.round((outK - 0.6) * 110), floor, 'walk', Math.floor(outK * 14), 0, true, true);
+      else person(c, EW / 2 - 44, floor, 'stand', 0, 0, true, true);
+    } else person(c, EW / 2 - 44, floor, 'stand', 0, 0, true, true);
+    PSCALE = 1;
   }
   function drawInside(c, ev, fr) {
     const bus = ev.kind === 'bus', night = ev.night, n = ev.lv.n, name = bus ? 'ev-bus-inside' : 'ev-train-inside';
@@ -1763,7 +1775,7 @@ window.HUAudio = { unlock, setBgm, play, get on() { return A.bgmOn; }, get start
   window.HUScene = { load, mount, update, event, busy: () => !!ev, close, levelOf, force: (x) => { forced = x; if (x) st = x; } }; // force: test hook
 })();
 </script>
-<script>window.HU_VERSION = "v0.3.1";/* HURRY UP!! UI controller (mobile portrait first). */
+<script>window.HU_VERSION = "v0.3.2";/* HURRY UP!! UI controller (mobile portrait first). */
 (function () {
 'use strict';
 const $ = (id) => document.getElementById(id);
