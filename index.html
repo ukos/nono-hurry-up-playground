@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0f1a">
-<meta name="hu-version" content="v0.1.1">
+<meta name="hu-version" content="v0.1.2">
 <title>HURRY UP!! ― Rush Hour Survival</title>
 <link rel="icon" href="assets/hurry-up-icon-32.png" sizes="32x32">
 <link rel="icon" href="assets/hurry-up-icon-192.png" sizes="192x192">
@@ -96,7 +96,7 @@ table.wk td.num, table.wk th.num { text-align:right; font-variant-numeric:tabula
     <div class="meters">
       <div class="meter">体力<div class="bar"><i id="mSta" style="width:80%;background:var(--green)"></i></div><span id="vSta">80</span></div>
       <div class="meter">ストレス<div class="bar"><i id="mStr" style="width:80%;background:var(--cyan)"></i></div><span id="vStr">80</span></div>
-      <div class="meter">所持金 <b id="vMoney" style="color:var(--ink)">10,000円</b></div>
+      <div class="meter">今週の支出 <b id="vMoney" style="color:var(--ink)">0円</b></div>
       <div class="meter">体調 <b id="vCond" style="color:var(--ink)">普通</b>　<span id="vCrowd"></span></div>
     </div>
   </header>
@@ -106,7 +106,7 @@ table.wk td.num, table.wk th.num { text-align:right; font-variant-numeric:tabula
   <div id="menu" class="hidden"><div class="sheet" id="menuSheet"></div></div>
 </div>
 <script type="application/json" id="hu-network">{"id":"east-tokyo","name":"東京東部〜松戸","version":1,"note":"所要時間・運賃・終電は実物の概数（ゲーム用に丸めた値）。遅延・事故はすべて架空の出来事。","stations":[{"id":"home","name":"自宅（元山）","kind":"home","lat":35.7862,"lon":139.9772,"pos3d":[18.05,0,-8.04]},{"id":"kunugiyama-kosaten","name":"くぬぎ山交差点","kind":"bus","lat":35.7768,"lon":139.9822,"pos3d":[18.5,0,-6.99]},{"id":"motoyama","name":"元山","kind":"station","lat":35.7822,"lon":139.9721,"pos3d":[17.59,0,-7.59]},{"id":"goko","name":"五香","kind":"station","lat":35.7897,"lon":139.9638,"pos3d":[16.84,0,-8.42]},{"id":"tokiwadaira","name":"常盤平","kind":"station","lat":35.7987,"lon":139.9535,"pos3d":[15.91,0,-9.42]},{"id":"yabashira","name":"八柱","kind":"station","lat":35.7929,"lon":139.9397,"pos3d":[14.66,0,-8.78]},{"id":"matsudoshinden","name":"松戸新田","kind":"station","lat":35.7838,"lon":139.9205,"pos3d":[12.93,0,-7.77]},{"id":"matsudo","name":"松戸","kind":"station","lat":35.7843,"lon":139.9009,"pos3d":[11.16,0,-7.83]},{"id":"kunugiyama","name":"くぬぎ山","kind":"station","lat":35.7752,"lon":139.9834,"pos3d":[18.61,0,-6.82]},{"id":"shinkamagaya","name":"新鎌ヶ谷","kind":"station","lat":35.7802,"lon":140.0001,"pos3d":[20.12,0,-7.37]},{"id":"keiseitsudanuma","name":"京成津田沼","kind":"station","lat":35.6834,"lon":140.0239,"pos3d":[22.27,0,3.37]},{"id":"shinyahashira","name":"新八柱","kind":"station","lat":35.7918,"lon":139.9387,"pos3d":[14.57,0,-8.66]},{"id":"higashimatsudo","name":"東松戸","kind":"station","lat":35.7702,"lon":139.9431,"pos3d":[14.97,0,-6.26]},{"id":"shinmatsudo","name":"新松戸","kind":"station","lat":35.8252,"lon":139.9212,"pos3d":[12.99,0,-12.37]},{"id":"minaminagareyama","name":"南流山","kind":"station","lat":35.8378,"lon":139.903,"pos3d":[11.35,0,-13.76]},{"id":"kitasenju","name":"北千住","kind":"station","lat":35.7497,"lon":139.8049,"pos3d":[2.49,0,-3.98]},{"id":"nippori","name":"日暮里","kind":"station","lat":35.7278,"lon":139.771,"pos3d":[-0.57,0,-1.55]},{"id":"nishinippori","name":"西日暮里","kind":"station","lat":35.732,"lon":139.7669,"pos3d":[-0.94,0,-2.02]},{"id":"ueno","name":"上野","kind":"station","lat":35.7138,"lon":139.7773,"pos3d":[0,0,0]},{"id":"uenookachimachi","name":"上野御徒町","kind":"station","lat":35.7075,"lon":139.7745,"pos3d":[-0.25,0,0.7]},{"id":"shinokachimachi","name":"新御徒町","kind":"station","lat":35.707,"lon":139.782,"pos3d":[0.42,0,0.75]},{"id":"akihabara","name":"秋葉原","kind":"station","lat":35.6984,"lon":139.7731,"pos3d":[-0.38,0,1.71]},{"id":"kuramae","name":"蔵前","kind":"station","lat":35.7036,"lon":139.7907,"pos3d":[1.21,0,1.13]},{"id":"asakusa","name":"浅草","kind":"station","lat":35.7111,"lon":139.7976,"pos3d":[1.83,0,0.3]},{"id":"oshiage","name":"押上","kind":"station","lat":35.7101,"lon":139.8133,"pos3d":[3.25,0,0.41]},{"id":"keiseitakasago","name":"京成高砂","kind":"station","lat":35.7505,"lon":139.8665,"pos3d":[8.05,0,-4.07]},{"id":"otemachi","name":"大手町","kind":"station","lat":35.6862,"lon":139.766,"pos3d":[-1.02,0,3.06]},{"id":"jimbocho","name":"神保町","kind":"station","lat":35.6959,"lon":139.7577,"pos3d":[-1.77,0,1.99]},{"id":"suidobashi","name":"水道橋","kind":"station","lat":35.702,"lon":139.7533,"pos3d":[-2.17,0,1.31]},{"id":"hongo3","name":"本郷三丁目","kind":"station","lat":35.7072,"lon":139.7604,"pos3d":[-1.53,0,0.73]},{"id":"kasuga","name":"春日／後楽園","kind":"station","lat":35.7084,"lon":139.7527,"pos3d":[-2.22,0,0.6]},{"id":"iidabashi","name":"飯田橋","kind":"station","lat":35.702,"lon":139.745,"pos3d":[-2.92,0,1.31]},{"id":"office","name":"勤務地（小石川）","kind":"work","lat":35.7128,"lon":139.7493,"pos3d":[-2.53,0,0.11]}],"lines":[{"id":"keisei-matsudo","inbound":"fwd","name":"京成松戸線","color":"#EE7BA6","operator":"京成","layer":"surface","stops":["keiseitsudanuma","shinkamagaya","kunugiyama","motoyama","goko","tokiwadaira","yabashira","matsudoshinden","matsudo"],"mins":[22,4,2,2,2,2,3,3],"crowdBase":1.9,"delayRisk":0.05,"fare":0,"terminalEnds":true,"tt":{"fwd":{"first":"04:55","last":"23:40","bands":[["04:55","06:30",10],["06:30","09:10",5],["09:10","22:00",8],["22:00","24:00",12]]},"bwd":{"first":"05:05","last":"00:42","bands":[["05:05","17:00",8],["17:00","22:00",7],["22:00","24:42",12]]}}},{"id":"joban-rapid","inbound":"fwd","name":"常磐線快速","color":"#00B261","operator":"JR","layer":"surface","stops":["matsudo","kitasenju","nippori","ueno"],"mins":[10,7,4],"crowdBase":2.3,"delayRisk":0.09,"fare":0,"tt":{"fwd":{"first":"04:50","last":"23:55","bands":[["04:50","06:30",8],["06:30","09:10",4],["09:10","24:00",8]]},"bwd":{"first":"04:33","last":"00:33","bands":[["04:33","23:00",8]],"night":["23:02","23:12","23:21","23:31","23:42","23:49","24:00","24:12","24:23","24:33"]}}},{"id":"joban-local","inbound":"fwd","name":"常磐線各停・千代田線","color":"#00BB85","operator":"JR・東京メトロ","layer":"subway","stops":["matsudo","kitasenju","nishinippori","otemachi"],"mins":[16,7,11],"crowdBase":2,"delayRisk":0.06,"fare":320,"tt":{"fwd":{"first":"05:00","last":"23:50","bands":[["05:00","06:30",8],["06:30","09:10",4],["09:10","24:00",6]]},"bwd":{"first":"05:10","last":"23:56","bands":[["05:10","22:00",5],["22:00","24:00",8]]}}},{"id":"hibiya","inbound":"fwd","name":"日比谷線","color":"#9CAEB7","operator":"東京メトロ","layer":"subway","stops":["kitasenju","ueno","akihabara"],"mins":[11,4],"crowdBase":1.9,"delayRisk":0.05,"fare":180,"tt":{"fwd":{"first":"05:00","last":"23:50","bands":[["05:00","06:30",6],["06:30","09:10",3],["09:10","24:00",5]]},"bwd":{"first":"05:05","last":"00:20","bands":[["05:05","22:00",5],["22:00","24:20",8]]}}},{"id":"tx","inbound":"fwd","name":"つくばエクスプレス","color":"#E2001A","operator":"首都圏新都市鉄道","layer":"subway","stops":["minaminagareyama","kitasenju","shinokachimachi","akihabara"],"mins":[9,9,3],"crowdBase":2,"delayRisk":0.04,"fare":360,"tt":{"fwd":{"first":"05:05","last":"23:45","bands":[["05:05","06:30",8],["06:30","09:10",4],["09:10","24:00",8]]},"bwd":{"first":"05:10","last":"00:16","bands":[["05:10","22:00",6],["22:00","24:16",10]]}}},{"id":"oedo","inbound":"fwd","name":"都営大江戸線","color":"#B6007A","operator":"都営","layer":"deep","stops":["kuramae","shinokachimachi","uenookachimachi","hongo3","kasuga","iidabashi"],"mins":[2,2,3,3,3],"crowdBase":1.7,"delayRisk":0.04,"fare":0,"tt":{"fwd":{"first":"05:00","last":"23:59","bands":[["05:00","06:30",7],["06:30","09:10",4],["09:10","24:00",6]]},"bwd":{"first":"05:05","last":"00:16","bands":[["05:05","22:00",5],["22:00","24:16",8]]}}},{"id":"mita","inbound":"bwd","name":"都営三田線","color":"#0079C2","operator":"都営","layer":"subway","stops":["otemachi","jimbocho","suidobashi","kasuga"],"mins":[3,2,2],"crowdBase":1.6,"delayRisk":0.04,"fare":220,"tt":{"fwd":{"first":"05:05","last":"23:58","bands":[["05:05","06:30",7],["06:30","09:10",4],["09:10","24:00",6]]},"bwd":{"first":"05:10","last":"00:15","bands":[["05:10","22:00",6],["22:00","24:15",8]]}}},{"id":"marunouchi","inbound":"bwd","name":"丸ノ内線","color":"#F62E36","operator":"東京メトロ","layer":"subway","stops":["otemachi","hongo3","kasuga"],"mins":[6,2],"crowdBase":1.8,"delayRisk":0.04,"fare":180,"tt":{"fwd":{"first":"05:00","last":"23:55","bands":[["05:00","06:30",6],["06:30","09:10",3],["09:10","24:00",4]]},"bwd":{"first":"05:05","last":"00:10","bands":[["05:05","22:00",4],["22:00","24:10",6]]}}},{"id":"sobu-local","inbound":"fwd","name":"総武線各停","color":"#E8C300","operator":"JR","layer":"surface","stops":["akihabara","suidobashi","iidabashi"],"mins":[4,3],"crowdBase":1.9,"delayRisk":0.06,"fare":160,"tt":{"fwd":{"first":"04:50","last":"24:10","bands":[["04:50","06:30",6],["06:30","09:10",3],["09:10","24:10",5]]},"bwd":{"first":"04:55","last":"00:30","bands":[["04:55","22:00",5],["22:00","24:30",7]]}}},{"id":"musashino","inbound":"fwd","name":"武蔵野線","color":"#EB5A28","operator":"JR","layer":"surface","stops":["higashimatsudo","shinyahashira","shinmatsudo","minaminagareyama"],"mins":[3,6,3],"crowdBase":2.1,"delayRisk":0.07,"fare":170,"tt":{"fwd":{"first":"05:00","last":"23:40","bands":[["05:00","06:30",12],["06:30","09:10",7],["09:10","24:00",10]]},"bwd":{"first":"05:05","last":"00:05","bands":[["05:05","22:00",10],["22:00","24:05",15]]}}},{"id":"hokuso","inbound":"fwd","name":"北総線（京成押上線直通）","color":"#3A7FC1","operator":"北総・京成","layer":"surface","stops":["higashimatsudo","keiseitakasago","oshiage"],"mins":[14,11],"crowdBase":1.5,"delayRisk":0.04,"fare":590,"tt":{"fwd":{"first":"05:10","last":"23:20","bands":[["05:10","06:30",20],["06:30","09:10",12],["09:10","24:00",20]]},"bwd":{"first":"05:20","last":"00:05","bands":[["05:20","22:00",20],["22:00","24:05",20]]}}},{"id":"asakusa","inbound":"fwd","name":"都営浅草線","color":"#E85298","operator":"都営","layer":"subway","stops":["oshiage","asakusa","kuramae"],"mins":[3,2],"crowdBase":1.7,"delayRisk":0.05,"fare":220,"tt":{"fwd":{"first":"05:00","last":"23:55","bands":[["05:00","06:30",8],["06:30","09:10",4],["09:10","24:00",6]]},"bwd":{"first":"05:05","last":"00:20","bands":[["05:05","22:00",6],["22:00","24:20",8]]}}}],"buses":[{"id":"bus-matsuhidai-1","kind":"regular","operator":"京成バス千葉ウエスト（松戸東営業所）","name":"松飛台線 1系統","stops":["kunugiyama-kosaten","higashimatsudo"],"mins":[18],"fare":210,"color":"#8A6D3B","tt":{"fwd":{"first":"06:05","last":"21:40","bands":[["06:05","09:30",15],["09:30","21:40",30]]},"bwd":{"first":"06:30","last":"22:40","bands":[["06:30","22:40",30]]}},"note":"五香駅西口〜東松戸駅（松飛台十字路・市立高校経由）。元山駅に最寄りの停留所から東松戸駅へ"},{"id":"bus-higashimatsudo-53","kind":"regular","operator":"京成バス千葉ウエスト（松戸東営業所）","name":"東松戸線 53系統","stops":["higashimatsudo","matsudo"],"mins":[24],"fare":220,"color":"#8A6D3B","tt":{"fwd":{"first":"06:00","last":"22:00","bands":[["06:00","09:30",12],["09:30","22:00",20]]},"bwd":{"first":"06:20","last":"22:50","bands":[["06:20","22:50",20]]}},"note":"東松戸駅〜松戸駅東口（如来堂経由）"}],"walks":[{"a":"home","b":"motoyama","min":7,"note":"自宅から元山駅"},{"a":"home","b":"kunugiyama-kosaten","min":12,"note":"自宅からくぬぎ山交差点バス停"},{"a":"motoyama","b":"matsudo","min":38,"note":"最後の手段（線路沿いを歩く）"},{"a":"yabashira","b":"shinyahashira","min":3,"note":"八柱⇔新八柱の連絡"},{"a":"ueno","b":"uenookachimachi","min":5,"note":"上野⇔上野御徒町の徒歩連絡"},{"a":"kasuga","b":"office","min":5,"note":"春日／後楽園から勤務地"},{"a":"suidobashi","b":"kasuga","min":9,"note":"水道橋から春日まで歩く"},{"a":"iidabashi","b":"office","min":12,"note":"飯田橋から勤務地まで歩く"},{"a":"akihabara","b":"shinokachimachi","min":9,"note":"秋葉原から新御徒町まで歩く"}],"transfers":[{"station":"matsudo","line":"*","min":4},{"station":"kitasenju","line":"*","min":4},{"station":"otemachi","line":"*","min":5},{"station":"kuramae","line":"*","min":7},{"station":"akihabara","line":"*","min":4},{"station":"kasuga","line":"marunouchi","min":5},{"station":"hongo3","line":"*","min":4},{"station":"higashimatsudo","line":"*","min":4},{"station":"minaminagareyama","line":"*","min":5},{"station":"oshiage","line":"*","min":1},{"station":"iidabashi","line":"*","min":5},{"station":"shinokachimachi","line":"*","min":3},{"station":"ueno","line":"*","min":4},{"station":"suidobashi","line":"*","min":5}],"furikae":{"keisei-matsudo":["bus-matsuhidai-1","bus-higashimatsudo-53","musashino"],"joban-rapid":["joban-local","hibiya","tx","hokuso","asakusa"],"joban-local":["joban-rapid","hibiya","mita","marunouchi"],"hibiya":["joban-rapid","joban-local","tx"],"tx":["joban-rapid","hibiya","musashino"],"oedo":["marunouchi","mita","sobu-local","asakusa"],"mita":["oedo","marunouchi","sobu-local"],"marunouchi":["oedo","mita","joban-local"],"sobu-local":["mita","oedo","marunouchi"],"musashino":["tx","keisei-matsudo"],"hokuso":["musashino","asakusa"],"asakusa":["oedo","hokuso"]},"spotTypes":{"tachinomi":{"name":"立ち飲み","stress":-20,"stamina":-5,"price":800,"sleepy":1.2},"karaoke":{"name":"カラオケ","stress":-30,"stamina":0,"price":1200,"sleepy":1},"ramen":{"name":"ラーメン","stress":-10,"stamina":10,"price":1000,"sleepy":1},"cafe":{"name":"カフェ／ネカフェ","stress":0,"stamina":15,"price":600,"sleepy":0.5}}}</script>
-<script type="application/json" id="hu-cartridges">{"cartridges":[{"id":"motoyama-kasuga","name":"元山 ←→ 春日","status":"playable","home":{"node":"home","station":"motoyama","name":"元山"},"work":{"node":"office","station":"kasuga","name":"春日（文京区小石川）"},"via":["keisei-matsudo","joban-rapid","oedo"],"validDays":["mon","tue","wed","thu","fri"],"standardRoute":[{"walk":["home","motoyama"]},{"line":"keisei-matsudo","from":"motoyama","to":"matsudo"},{"line":"joban-rapid","from":"matsudo","to":"ueno"},{"walk":["ueno","uenookachimachi"]},{"line":"oedo","from":"uenookachimachi","to":"kasuga"},{"walk":["kasuga","office"]}],"start":"09:00","marginMin":15,"departures":{"early":"07:30","normal":"07:40","late":"07:52"},"weeklyBudget":10000,"taxiHome":{"motoyama":1500,"goko":1500,"tokiwadaira":1500,"yabashira":1500,"matsudoshinden":1500,"matsudo":2500,"kunugiyama":1500,"shinkamagaya":1500,"keiseitsudanuma":6200,"shinyahashira":1500,"higashimatsudo":1500,"shinmatsudo":2300,"minaminagareyama":3800,"kitasenju":8900,"nippori":11400,"nishinippori":11500,"ueno":11400,"uenookachimachi":11800,"shinokachimachi":11400,"akihabara":12200,"kuramae":11000,"asakusa":10400,"oshiage":9500,"keiseitakasago":5200,"otemachi":13000,"jimbocho":13100,"suidobashi":13200,"hongo3":12600,"kasuga":13000,"iidabashi":13600},"night":{"deadlineHint":"23:55","bottleneck":{"line":"keisei-matsudo","from":"matsudo","dep":"00:42","arr":"00:54"},"overtime":[{"id":"teiji","label":"定時退勤","leave":"18:00","pay":0,"eval":0},{"id":"sukoshi","label":"少し残業","leave":"19:00","pay":1500,"eval":0},{"id":"shikkari","label":"しっかり残業","leave":"20:30","pay":4000,"eval":1}],"forcedOvertime":{"id":"bankai","label":"挽回残業（今週の遅刻分）","leave":"21:00","pay":4500,"eval":0},"spots":[{"id":"suidobashi-ramen","station":"suidobashi","type":"ramen","name":"水道橋のラーメン屋","close":"01:00"},{"id":"suidobashi-tachinomi","station":"suidobashi","type":"tachinomi","name":"水道橋の立ち飲み","close":"23:30"},{"id":"jimbocho-cafe","station":"jimbocho","type":"cafe","name":"神保町の喫茶店","close":"22:00"},{"id":"kasuga-cafe","station":"kasuga","type":"cafe","name":"後楽園のネットカフェ","close":"29:00"},{"id":"ueno-tachinomi","station":"ueno","type":"tachinomi","name":"上野・アメ横の立ち飲み","close":"24:00"},{"id":"ueno-ramen","station":"ueno","type":"ramen","name":"上野のラーメン屋","close":"26:00"},{"id":"kitasenju-tachinomi","station":"kitasenju","type":"tachinomi","name":"北千住の立ち飲み","close":"24:00"},{"id":"matsudo-tachinomi","station":"matsudo","type":"tachinomi","name":"松戸の立ち飲み","close":"24:30"},{"id":"matsudo-karaoke","station":"matsudo","type":"karaoke","name":"松戸のカラオケ","close":"29:00"},{"id":"akihabara-cafe","station":"akihabara","type":"cafe","name":"秋葉原のネットカフェ","close":"29:00"},{"id":"otemachi-ramen","station":"otemachi","type":"ramen","name":"大手町のラーメン屋","close":"23:00"}],"capsule":{"price":4500,"stations":["ueno","akihabara","kitasenju","matsudo","otemachi","suidobashi","kasuga","iidabashi","keiseitsudanuma","shinkamagaya"]}}}],"pending":[{"id":"motoyama-kagurazaka","name":"元山 ←→ 神楽坂","home":"motoyama","work":"kagurazaka","workName":"神楽坂","via":["keisei-matsudo","joban-rapid","oedo"],"standardMin":70,"normalDep":"07:35","night":{"deadlineHint":"23:50","bottleneck":"松戸 00:42 発（京成松戸線）","spotsArea":"神楽坂の飲み屋街","difficulty":"標準"},"needs":["tozai","ushigome-kagurazaka"],"status":"data-pending"},{"id":"motoyama-kabukicho","name":"元山 ←→ 歌舞伎町","home":"motoyama","work":"kabukicho","workName":"歌舞伎町","via":["keisei-matsudo","joban-rapid","yamanote"],"standardMin":80,"normalDep":"07:25","night":{"deadlineHint":"23:52","bottleneck":"松戸 00:42 発（京成松戸線）。締切が新宿側に寄る","spotsArea":"歌舞伎町・新宿","difficulty":"寄り道の誘惑が最大"},"needs":["yamanote","chuo-rapid","seibu-shinjuku"],"status":"data-pending"},{"id":"motoyama-asakusa","name":"元山 ←→ 浅草","home":"motoyama","work":"asakusa","workName":"浅草","via":["keisei-matsudo","joban-rapid","ginza"],"standardMin":55,"normalDep":"07:50","night":{"deadlineHint":"00:05","bottleneck":"松戸 00:42 発（京成松戸線）","spotsArea":"ホッピー通り","difficulty":"易しい"},"needs":["ginza","tobu-skytree"],"status":"data-pending"},{"id":"urawa-kuramae","name":"浦和 ←→ 蔵前","home":"urawa","work":"kuramae","workName":"蔵前","via":["keihin-tohoku","sobu-local"],"standardMin":55,"normalDep":"07:50","night":{"deadlineHint":"00:05","bottleneck":"上野発の京浜東北線最終（00:35 目安）","spotsArea":"上野・アメ横、秋葉原","difficulty":"最も緩い"},"needs":["keihin-tohoku","utsunomiya-takasaki"],"status":"data-pending"},{"id":"yokosuka-kasuga","name":"横須賀 ←→ 春日","home":"yokosuka","work":"kasuga","workName":"春日","via":["yokosuka","marunouchi"],"standardMin":125,"normalDep":"06:40","night":{"deadlineHint":"23:35","bottleneck":"東京発の横須賀線最終（00:05 目安）","spotsArea":"新橋、東京・品川","difficulty":"締切が早め"},"needs":["yokosuka","keikyu"],"status":"data-pending"},{"id":"futtsu-kuramae","name":"富津 ←→ 蔵前","home":"futtsu","work":"kuramae","workName":"蔵前","via":["uchibo","sobu-rapid","sobu-local"],"standardMin":115,"normalDep":"06:50","night":{"deadlineHint":"21:55","bottleneck":"千葉発の内房線最終（23:20 目安）","spotsArea":"千葉駅前、秋葉原（短時間のみ）","difficulty":"寄り道は実質1回"},"needs":["uchibo","sobu-rapid"],"status":"data-pending"},{"id":"torami-kuramae","name":"東浪見 ←→ 蔵前","home":"torami","work":"kuramae","workName":"蔵前","via":["sotobo","sobu-rapid","sobu-local"],"standardMin":135,"normalDep":"06:30","night":{"deadlineHint":"21:40","bottleneck":"千葉発の外房線最終（23:05 目安、上総一ノ宮行き）","spotsArea":"千葉駅前のみ","difficulty":"全編最速の締切"},"needs":["sotobo","sobu-rapid","keiyo"],"status":"data-pending"}]}</script>
+<script type="application/json" id="hu-cartridges">{"cartridges":[{"id":"motoyama-kasuga","name":"元山 ←→ 春日","status":"playable","home":{"node":"home","station":"motoyama","name":"元山"},"work":{"node":"office","station":"kasuga","name":"春日（文京区小石川）"},"via":["keisei-matsudo","joban-rapid","oedo"],"validDays":["mon","tue","wed","thu","fri"],"standardRoute":[{"walk":["home","motoyama"]},{"line":"keisei-matsudo","from":"motoyama","to":"matsudo"},{"line":"joban-rapid","from":"matsudo","to":"ueno"},{"walk":["ueno","uenookachimachi"]},{"line":"oedo","from":"uenookachimachi","to":"kasuga"},{"walk":["kasuga","office"]}],"start":"09:00","marginMin":15,"departures":{"early":"07:30","normal":"07:40","late":"07:52"},"taxiHome":{"motoyama":1500,"goko":1500,"tokiwadaira":1500,"yabashira":1500,"matsudoshinden":1500,"matsudo":2500,"kunugiyama":1500,"shinkamagaya":1500,"keiseitsudanuma":6200,"shinyahashira":1500,"higashimatsudo":1500,"shinmatsudo":2300,"minaminagareyama":3800,"kitasenju":8900,"nippori":11400,"nishinippori":11500,"ueno":11400,"uenookachimachi":11800,"shinokachimachi":11400,"akihabara":12200,"kuramae":11000,"asakusa":10400,"oshiage":9500,"keiseitakasago":5200,"otemachi":13000,"jimbocho":13100,"suidobashi":13200,"hongo3":12600,"kasuga":13000,"iidabashi":13600},"night":{"deadlineHint":"23:55","bottleneck":{"line":"keisei-matsudo","from":"matsudo","dep":"00:42","arr":"00:54"},"overtime":[{"id":"teiji","label":"定時退勤","leave":"18:00","eval":0,"note":"終電まで余裕たっぷり（寄り道し放題）"},{"id":"sukoshi","label":"少し残業","leave":"19:00","eval":0,"note":"余裕が1時間減る"},{"id":"shikkari","label":"しっかり残業","leave":"20:30","eval":1,"note":"週評価にプラス・寄り道は1回が限度"}],"forcedOvertime":{"id":"bankai","label":"挽回残業（今週の遅刻分）","leave":"21:00","eval":0},"spots":[{"id":"suidobashi-ramen","station":"suidobashi","type":"ramen","name":"水道橋のラーメン屋","close":"01:00"},{"id":"suidobashi-tachinomi","station":"suidobashi","type":"tachinomi","name":"水道橋の立ち飲み","close":"23:30"},{"id":"jimbocho-cafe","station":"jimbocho","type":"cafe","name":"神保町の喫茶店","close":"22:00"},{"id":"kasuga-cafe","station":"kasuga","type":"cafe","name":"後楽園のネットカフェ","close":"29:00"},{"id":"ueno-tachinomi","station":"ueno","type":"tachinomi","name":"上野・アメ横の立ち飲み","close":"24:00"},{"id":"ueno-ramen","station":"ueno","type":"ramen","name":"上野のラーメン屋","close":"26:00"},{"id":"kitasenju-tachinomi","station":"kitasenju","type":"tachinomi","name":"北千住の立ち飲み","close":"24:00"},{"id":"matsudo-tachinomi","station":"matsudo","type":"tachinomi","name":"松戸の立ち飲み","close":"24:30"},{"id":"matsudo-karaoke","station":"matsudo","type":"karaoke","name":"松戸のカラオケ","close":"29:00"},{"id":"akihabara-cafe","station":"akihabara","type":"cafe","name":"秋葉原のネットカフェ","close":"29:00"},{"id":"otemachi-ramen","station":"otemachi","type":"ramen","name":"大手町のラーメン屋","close":"23:00"}],"capsule":{"price":4500,"stations":["ueno","akihabara","kitasenju","matsudo","otemachi","suidobashi","kasuga","iidabashi","keiseitsudanuma","shinkamagaya"]}}}],"pending":[{"id":"motoyama-kagurazaka","name":"元山 ←→ 神楽坂","home":"motoyama","work":"kagurazaka","workName":"神楽坂","via":["keisei-matsudo","joban-rapid","oedo"],"standardMin":70,"normalDep":"07:35","night":{"deadlineHint":"23:50","bottleneck":"松戸 00:42 発（京成松戸線）","spotsArea":"神楽坂の飲み屋街","difficulty":"標準"},"needs":["tozai","ushigome-kagurazaka"],"status":"data-pending"},{"id":"motoyama-kabukicho","name":"元山 ←→ 歌舞伎町","home":"motoyama","work":"kabukicho","workName":"歌舞伎町","via":["keisei-matsudo","joban-rapid","yamanote"],"standardMin":80,"normalDep":"07:25","night":{"deadlineHint":"23:52","bottleneck":"松戸 00:42 発（京成松戸線）。締切が新宿側に寄る","spotsArea":"歌舞伎町・新宿","difficulty":"寄り道の誘惑が最大"},"needs":["yamanote","chuo-rapid","seibu-shinjuku"],"status":"data-pending"},{"id":"motoyama-asakusa","name":"元山 ←→ 浅草","home":"motoyama","work":"asakusa","workName":"浅草","via":["keisei-matsudo","joban-rapid","ginza"],"standardMin":55,"normalDep":"07:50","night":{"deadlineHint":"00:05","bottleneck":"松戸 00:42 発（京成松戸線）","spotsArea":"ホッピー通り","difficulty":"易しい"},"needs":["ginza","tobu-skytree"],"status":"data-pending"},{"id":"urawa-kuramae","name":"浦和 ←→ 蔵前","home":"urawa","work":"kuramae","workName":"蔵前","via":["keihin-tohoku","sobu-local"],"standardMin":55,"normalDep":"07:50","night":{"deadlineHint":"00:05","bottleneck":"上野発の京浜東北線最終（00:35 目安）","spotsArea":"上野・アメ横、秋葉原","difficulty":"最も緩い"},"needs":["keihin-tohoku","utsunomiya-takasaki"],"status":"data-pending"},{"id":"yokosuka-kasuga","name":"横須賀 ←→ 春日","home":"yokosuka","work":"kasuga","workName":"春日","via":["yokosuka","marunouchi"],"standardMin":125,"normalDep":"06:40","night":{"deadlineHint":"23:35","bottleneck":"東京発の横須賀線最終（00:05 目安）","spotsArea":"新橋、東京・品川","difficulty":"締切が早め"},"needs":["yokosuka","keikyu"],"status":"data-pending"},{"id":"futtsu-kuramae","name":"富津 ←→ 蔵前","home":"futtsu","work":"kuramae","workName":"蔵前","via":["uchibo","sobu-rapid","sobu-local"],"standardMin":115,"normalDep":"06:50","night":{"deadlineHint":"21:55","bottleneck":"千葉発の内房線最終（23:20 目安）","spotsArea":"千葉駅前、秋葉原（短時間のみ）","difficulty":"寄り道は実質1回"},"needs":["uchibo","sobu-rapid"],"status":"data-pending"},{"id":"torami-kuramae","name":"東浪見 ←→ 蔵前","home":"torami","work":"kuramae","workName":"蔵前","via":["sotobo","sobu-rapid","sobu-local"],"standardMin":135,"normalDep":"06:30","night":{"deadlineHint":"21:40","bottleneck":"千葉発の外房線最終（23:05 目安、上総一ノ宮行き）","spotsArea":"千葉駅前のみ","difficulty":"全編最速の締切"},"needs":["sotobo","sobu-rapid","keiyo"],"status":"data-pending"}]}</script>
 <script>/* HURRY UP!! — Rush Hour Survival : game engine (pure logic, no DOM).
    Works in the browser (window.HU) and in Node (module.exports) for automated checks. */
 (function (root) {
@@ -411,7 +411,7 @@ function newGame(net, cart, opts) {
   opts = opts || {};
   const seed = opts.seed ?? (Date.now() & 0x7fffffff);
   const G = { v: 1, seed, calm: !!opts.calm, cartId: cart.id };
-  G.week = { day: 0, results: [], money: cart.weeklyBudget, stressCarry: 10, lateAny: false, spent: 0, weather: null, ledger: [] };
+  G.week = { day: 0, results: [], stressCarry: 10, lateAny: false, spent: 0, weather: null, ledger: [] };
   G.rngState = seed; G.known = {}; G.log = []; G.t = 0; G.pos = { node: cart.home.node }; G.trip = null;
   G.phase = 'eve'; G.dayEvents = []; G.night = null; G.day = null;
   return G;
@@ -443,7 +443,7 @@ function rec(G) { // trace for barometers (night)
   if (G.day && !G.night) { const tr = G.day.trace; if (!tr.length || tr[tr.length - 1][0] !== G.t) tr.push([G.t, Math.round(G.stress), Math.round(G.stamina)]); }
 }
 function addMoney(G, amount, label, cat) {
-  G.week.money += amount; if (amount < 0) G.week.spent += -amount;
+  if (amount < 0) G.week.spent += -amount;
   const entry = { day: G.week.day, night: !!G.night, label, amount, cat: cat || 'misc' };
   G.week.ledger.push(entry); if (G.night) G.night.ledger.push(entry); else if (G.day) G.day.spent += Math.max(0, -amount);
 }
@@ -605,13 +605,12 @@ function promptNode(G) {
   const tgt = target(G);
   if (here !== tgt) {
     const tx = taxiInfo(G, here, tgt, G.t);
-    const can = G.week.money >= tx.fare;
-    list.push(opt('taxi', '🚕 タクシーで' + W.st[tgt].name + 'へ', '約' + tx.min + '分・' + tx.fare.toLocaleString() + '円・' + (G.night ? '帰宅 ' : '到着 ') + ts(G.t + tx.min) + (can ? '' : '（所持金不足）'), { disabled: !can }));
+    list.push(opt('taxi', '🚕 タクシーで' + W.st[tgt].name + 'へ', '約' + tx.min + '分・' + tx.fare.toLocaleString() + '円・' + (G.night ? '帰宅 ' : '到着 ') + ts(G.t + tx.min)));
   }
   // night: detour spots at this station
   if (G.night) for (const sp of G.cart.night.spots) if (sp.station === here) {
     const ty = W.spotTypes[sp.type]; const open = G.t + 30 <= tm(sp.close);
-    list.push(opt('spot-' + sp.id, '🍺 ' + sp.name + 'に寄る', '30分・' + ty.price + '円・' + spotEffect(ty) + (open ? '' : '（閉店間際）'), { disabled: !open || G.week.money < ty.price }));
+    list.push(opt('spot-' + sp.id, '🍺 ' + sp.name + 'に寄る', '30分・' + ty.price + '円・' + spotEffect(ty) + (open ? '' : '（閉店間際）'), { disabled: !open }));
   }
   if (G.night) {
     // the stay-or-go margin is the core info of the night
@@ -637,22 +636,21 @@ function nodeInfo(G) {
 // ---- overtime / spots / night end
 function promptOvertime(G) {
   const n = G.cart.night;
-  if (G.week.lateAny) { const f = n.forcedOvertime; return P('金曜日の夕方', '今週は遅刻があった。挽回残業が入った。', [opt('ot-' + f.id, f.label + '（退勤 ' + f.leave + '）', '残業代＋' + f.pay.toLocaleString() + '円・寄り道はほぼ無理')]); }
-  return P('金曜日の夕方', '定時で上がれるか。退勤時刻を決める。', n.overtime.map(o => opt('ot-' + o.id, o.label + '（退勤 ' + o.leave + '）', o.pay ? '残業代＋' + o.pay.toLocaleString() + '円' + (o.eval ? '・週評価にプラス' : '') : '終電まで余裕たっぷり')));
+  if (G.week.lateAny) { const f = n.forcedOvertime; return P('金曜日の夕方', '今週は遅刻があった。挽回残業が入った。', [opt('ot-' + f.id, f.label + '（退勤 ' + f.leave + '）', '寄り道はほぼ無理')]); }
+  return P('金曜日の夕方', '定時で上がれるか。退勤時刻を決める。', n.overtime.map(o => opt('ot-' + o.id, o.label + '（退勤 ' + o.leave + '）', o.note)));
 }
 function promptSpot(G) {
   const sp = G.night.inSpot; const ty = G.W.spotTypes[sp.type];
   const open = G.t + 30 <= tm(sp.close);
   return P(sp.name, ts(G.t) + '。' + (isFinite(G.night.margin) ? '最終接続まで あと' + G.night.margin + '分' : '最終接続はもう無い'),
-    [opt('stay', 'もう30分いる', ty.price + '円・' + spotEffect(ty), { disabled: !open || G.week.money < ty.price }), opt('leave', '店を出る', '')]);
+    [opt('stay', 'もう30分いる', ty.price + '円・' + spotEffect(ty), { disabled: !open }), opt('leave', '店を出る', '')]);
 }
 function nightEndOptions(G) {
   const here = G.pos.node; const tx = taxiInfo(G, here, G.cart.home.node, G.t);
   const cap = G.cart.night.capsule; const capHere = cap.stations.includes(here);
-  const canTaxi = G.week.money >= tx.fare;
   const capCost = cap.price;
-  return [opt('end-taxi', 'タクシーで帰宅', '約' + tx.fare.toLocaleString() + '円・帰宅 ' + ts(G.t + tx.min) + '頃（高額だが今夜のうちに帰れる）' + (canTaxi ? '' : '（所持金不足）'), { disabled: !canTaxi }),
-    opt('end-capsule', 'カプセルホテルで一泊', '約' + capCost.toLocaleString() + '円' + (capHere ? '' : '（近くの店まで歩く）') + '・体力は回復するが帰宅できなかった扱い' + (G.week.money < capCost ? '（不足分は立て替え）' : ''))];
+  return [opt('end-taxi', 'タクシーで帰宅', '約' + tx.fare.toLocaleString() + '円・帰宅 ' + ts(G.t + tx.min) + '頃（高額だが今夜のうちに帰れる）'),
+    opt('end-capsule', 'カプセルホテルで一泊', '約' + capCost.toLocaleString() + '円' + (capHere ? '' : '（近くの店まで歩く）') + '・体力は回復するが帰宅できなかった扱い')];
 }
 function promptDayResult(G) {
   const r = G.week.results[G.week.results.length - 1];
@@ -829,7 +827,6 @@ function chooseUnwell(G, id) {
 function chooseOvertime(G, id) {
   const n = G.cart.night; const o = n.overtime.find(x => 'ot-' + x.id === id) || n.forcedOvertime;
   G.night.overtime = o; G.t = tm(o.leave);
-  if (o.pay) { addMoney(G, o.pay, '残業代（' + o.label + '）', 'income'); }
   G.night.decisions.push({ kind: 'overtime', text: o.label, w: o.id === 'teiji' ? 0 : 1, mins: tm(o.leave) - 18 * 60 });
   say(G, '退勤。会社を出た。');
   G.pos = { node: G.cart.work.node }; rec(G);
@@ -912,7 +909,6 @@ function finishWeek(G, outcome) {
   }
   pts += nightPts;
   const endStress = Math.round(G.stress); pts -= endStress >= 70 ? 2 : endStress >= 45 ? 1 : 0;
-  pts -= Math.floor(W.spent / 5000);
   const rank = pts >= 18 ? 'S' : pts >= 14 ? 'A' : pts >= 9 ? 'B' : pts >= 4 ? 'C' : 'D';
   W.final = { rank, pts: Math.round(pts * 10) / 10, lateMin, ontime: W.results.filter(r => r.judge === 'ontime').length, outcome, endStress, spent: W.spent };
   if (n) W.final.night = nightSummary(G, outcome);
@@ -924,7 +920,7 @@ function nightSummary(G, outcome) {
   let marginText = '';
   if (outcome === 'home') { const lastDep = G.night.bottleneckMargin; marginText = lastDep != null ? (lastDep === 0 ? '最終接続（' + G.cart.night.bottleneck.dep + '発）にギリギリ乗れた' : '最終接続（' + G.cart.night.bottleneck.dep + '発）まで あと' + hm(lastDep) + 'の余裕で乗れた') : ''; }
   else if (n.missedBy != null) marginText = '最終接続を ' + n.missedBy + '分差で逃した';
-  return { income: inc, expense: Math.abs(out), net: inc + out, ledger: groupLedger(n.ledger), trace: n.trace.slice(), homeAt: n.homeAt, outcome, marginText, hitokoto: hitokoto(G, outcome), spots: n.spots.slice(), overtime: n.overtime && n.overtime.label };
+  return { expense: Math.abs(out), ledger: groupLedger(n.ledger), trace: n.trace.slice(), homeAt: n.homeAt, outcome, marginText, hitokoto: hitokoto(G, outcome), spots: n.spots.slice(), overtime: n.overtime && n.overtime.label };
 }
 function groupLedger(list) {
   const out = [];
@@ -946,7 +942,7 @@ function hitokoto(G, outcome) {
   if (n.sleptPast) return '乗り過ごしからの立て直しが効いた';
   if (spot && spot.dStress <= -20) return area(spot) + 'の' + G.W.spotTypes[G.cart.night.spots.find(s => s.name === spot.text).type].name.replace(/／.*/, '') + 'が効いた';
   if (n.bottleneckMargin != null && n.bottleneckMargin <= 5) return '最後の乗り継ぎ、' + n.bottleneckMargin + '分差の読み勝ち';
-  if (ot && ot.mins >= 150) return '残業代を取って、きっちり帰った';
+  if (ot && ot.mins >= 150) return '残業をこなして、きっちり帰った';
   return 'まっすぐ帰るのが一番効いた';
 }
 
@@ -1080,7 +1076,7 @@ function chooseSpotLeaveSilently(G) { const sp = G.night.inSpot; if (!sp) return
 
 // ---------------------------------------------------------------- HUD / map view
 function hud(G) {
-  const h = { t: G.t, time: ts(G.t), stamina: Math.round(G.stamina ?? 0), stress: Math.round(G.stress ?? 0), baro: 100 - Math.round(G.stress ?? 0), money: G.week.money, day: G.week.day, dayName: DAYNAME[G.week.day] };
+  const h = { t: G.t, time: ts(G.t), stamina: Math.round(G.stamina ?? 0), stress: Math.round(G.stress ?? 0), baro: 100 - Math.round(G.stress ?? 0), spent: G.week.spent, day: G.week.day, dayName: DAYNAME[G.week.day] };
   if (G.day) { h.cond = COND[G.day.cond]; h.weather = WEATHER[G.day.weather]; }
   if (G.night) { h.night = true; h.margin = G.night.margin; } else if (G.day) h.toNine = 9 * 60 - G.t;
   if (G.trip && G.trip.crowd) h.crowd = G.trip.crowd;
@@ -1262,7 +1258,7 @@ function play(name, o) { if (typeof sfx === 'function' && A.bgmOn) sfx(name, o);
 window.HUAudio = { unlock, setBgm, play, get on() { return A.bgmOn; }, get started() { return !!A.ac; } };
 })();
 </script>
-<script>window.HU_VERSION = "v0.1.1";/* HURRY UP!! UI controller (mobile portrait first). */
+<script>window.HU_VERSION = "v0.1.2";/* HURRY UP!! UI controller (mobile portrait first). */
 (function () {
 'use strict';
 const $ = (id) => document.getElementById(id);
@@ -1341,7 +1337,7 @@ function resume(saved) {
 function startGame() {
   ['hud', 'mapwrap', 'panel'].forEach(id => $(id).classList.remove('hidden')); hideScreen();
   if (!map) initMap();
-  lastMoney = G.week.money; render();
+  lastMoney = G.week.spent; render();
 }
 function initMap() {
   const make = () => { try { map = window.HUCreateMap($('map'), G.W); render(); } catch (e) { console.warn(e); $('map').innerHTML = '<div id="nomap">3D路線図を表示できませんでした（WebGL が使えない環境です）</div>'; } };
@@ -1353,7 +1349,7 @@ function persist() { try { const s = JSON.parse(HU.save(G)); s.cartName = cart.n
 function render() {
   if (!G) return;
   renderHud(); renderMap(); renderLog();
-  if (G.week.money < lastMoney) S('coin'); lastMoney = G.week.money;
+  if (G.week.spent > lastMoney) S('coin'); lastMoney = G.week.spent;
   if (G.phase !== lastPhase) { if (G.phase === 'theEnd') { S('end'); S('thud'); } lastPhase = G.phase; }
   if (G.phase === 'moving') { renderMoving(); if (!timer) timer = setInterval(step, Math.round(160 / fast)); return; }
   if (timer) { clearInterval(timer); timer = null; }
@@ -1405,10 +1401,10 @@ function renderHud() {
   else if (G.day && h.toNine != null && G.t > 0 && !['morning', 'eve', 'eveItems'].includes(G.phase)) { dl = h.toNine >= 0 ? '9:00まで<br>あと' + h.toNine + '分' : '9:00を<br>' + (-h.toNine) + '分超過'; warn = h.toNine < 15; }
   $('deadline').innerHTML = dl; $('deadline').classList.toggle('warn', warn);
   const pre = G.stamina == null || ['eve', 'eveItems'].includes(G.phase) && !G.day;
-  if (pre) { $('mSta').style.width = '0%'; $('vSta').textContent = '—'; $('mStr').style.width = '0%'; $('vStr').textContent = '—'; $('vMoney').textContent = h.money.toLocaleString() + '円'; $('vCond').textContent = '—'; $('vCrowd').textContent = ''; return; }
+  if (pre) { $('mSta').style.width = '0%'; $('vSta').textContent = '—'; $('mStr').style.width = '0%'; $('vStr').textContent = '—'; $('vMoney').textContent = h.spent.toLocaleString() + '円'; $('vCond').textContent = '—'; $('vCrowd').textContent = ''; return; }
   $('mSta').style.width = h.stamina + '%'; $('vSta').textContent = h.stamina; $('mSta').style.background = h.stamina < 30 ? 'var(--red)' : 'var(--green)';
   $('mStr').style.width = h.baro + '%'; $('vStr').textContent = h.baro; $('mStr').style.background = h.baro < 25 ? 'var(--red)' : h.baro < 50 ? 'var(--amber)' : 'var(--cyan)';
-  $('vMoney').textContent = h.money.toLocaleString() + '円'; $('vCond').textContent = h.cond || '—';
+  $('vMoney').textContent = h.spent.toLocaleString() + '円'; $('vCond').textContent = h.cond || '—';
   $('vCrowd').textContent = G.phase === 'moving' && h.crowd ? '乗車率' + h.crowd + '%' : '';
 }
 function renderMap() {
@@ -1457,7 +1453,7 @@ function dayScreen(p) {
     '<tr><td>支出</td><td class="num">' + r.spent.toLocaleString() + '円</td></tr><tr><td>天気・体調</td><td class="num">' + HU.WEATHER[r.weather].name + '・' + r.cond + '</td></tr>' +
     (r.theEnd ? '<tr><td colspan="2" style="color:var(--red)">THE END（遅刻確定）を経験した</td></tr>' : '') +
     (r.sweaty ? '<tr><td colspan="2">汗だくで到着（着替えなし）</td></tr>' : '') + (r.badge ? '<tr><td colspan="2">社員証を忘れて手続き</td></tr>' : '') +
-    '</table></div><p class="small">ストレスは半分が翌日に持ち越されます。所持金は週単位です（残り ' + G.week.money.toLocaleString() + '円）。</p>';
+    '</table></div><p class="small">ストレスは半分が翌日に持ち越されます。</p>';
   const acts = {}; p.options.forEach(o => { h += btn(o.id, o.label, true); acts[o.id] = () => { HU.choose(G, o.id); hideScreen(); render(); }; });
   screen(h, acts);
 }
@@ -1472,10 +1468,10 @@ function weekScreen(p) {
   if (N) {
     h += '<div class="sect">その夜の一言</div><div class="card hitokoto">「' + esc(N.hitokoto) + '」</div>';
     h += '<div class="sect">帰宅時刻と最終接続までの余裕</div><div class="card"><div class="big" style="font-size:24px">' + (N.outcome === 'capsule' ? '帰宅できず（翌朝 ' + HU.ts(N.homeAt) + ' 帰宅）' : HU.ts(N.homeAt) + ' 帰宅') + '</div><div>' + esc(N.marginText || '') + '</div></div>';
-    h += '<div class="sect">その夜の収支</div><div class="card"><table class="wk">';
-    for (const e of N.ledger) h += '<tr><td>' + esc(e.label) + '</td><td class="num" style="color:' + (e.amount >= 0 ? 'var(--green)' : 'var(--red)') + '">' + (e.amount >= 0 ? '＋' : '−') + Math.abs(e.amount).toLocaleString() + '円</td></tr>';
-    if (!N.ledger.length) h += '<tr><td colspan="2" class="small">出入りなし</td></tr>';
-    h += '<tr><th>収入（残業代）</th><th class="num">＋' + N.income.toLocaleString() + '円</th></tr><tr><th>支出（運賃・寄り道・タクシー／カプセル等）</th><th class="num">−' + N.expense.toLocaleString() + '円</th></tr><tr><th>差し引き</th><th class="num" style="color:' + (N.net >= 0 ? 'var(--green)' : 'var(--red)') + '">' + (N.net >= 0 ? '＋' : '−') + Math.abs(N.net).toLocaleString() + '円</th></tr></table></div>';
+    h += '<div class="sect">その夜の支出</div><div class="card"><table class="wk">';
+    for (const e of N.ledger) h += '<tr><td>' + esc(e.label) + '</td><td class="num" style="color:' + 'var(--red)' + '">−' + Math.abs(e.amount).toLocaleString() + '円</td></tr>';
+    if (!N.ledger.length) h += '<tr><td colspan="2" class="small">支出なし</td></tr>';
+    h += '<tr><th>合計（運賃・寄り道・タクシー／カプセル等）</th><th class="num">−' + N.expense.toLocaleString() + '円</th></tr></table></div>';
     h += '<div class="sect">ストレスバロメーター（夜の推移）</div><div class="card">' + baroChart(N) + '</div>';
     h += '<div class="sect">体力の推移</div><div class="card">' + staChart(N) + '</div>';
   } else h += '<p class="small">金曜は欠勤だったため、帰宅編は発生しませんでした。</p>';
