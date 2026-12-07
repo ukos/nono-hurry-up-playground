@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0f1a">
-<meta name="hu-version" content="v0.2.0">
+<meta name="hu-version" content="v0.2.1">
 <title>HURRY UP!! ― Rush Hour Survival</title>
 <link rel="icon" href="assets/hurry-up-icon-32.png" sizes="32x32">
 <link rel="icon" href="assets/hurry-up-icon-192.png" sizes="192x192">
@@ -151,6 +151,7 @@ function buildWorld(net, cart, extra) {
   W.spotTypes = Object.assign({}, ...nets.map(n => n.spotTypes || {}));
   return W;
 }
+function drunkExtra(G) { return G && G.night ? Math.ceil((G.night.drunk || 0) / 25) : 0; }
 function transferMin(W, station, line) { return W.transfer[station + '|' + line] ?? W.transfer[station + '|*'] ?? 3; }
 function offsetAt(L, dir, i) { return dir === 'fwd' ? L.cum[i] : L.cum[L.cum.length - 1] - L.cum[i]; }
 function nextIdx(dir, i) { return dir === 'fwd' ? i + 1 : i - 1; }
@@ -429,7 +430,7 @@ function plan(G, from, t0, target, opt) {
     }
     for (const lid of W.linesAt[cur.node] || []) {
       const L = W.lines[lid]; const i = L.idx[cur.node];
-      const tr = cur.line && cur.line !== lid ? transferMin(W, cur.node, lid) : cur.line === lid ? 1 : 0;
+      const tr = cur.line && cur.line !== lid ? transferMin(W, cur.node, lid) + drunkExtra(G) : cur.line === lid ? 1 : 0;
       for (const dir of ['fwd', 'bwd']) {
         const nt = nextTrain(W, L, dir, i, t + tr, evs); if (!nt) continue;
         if (L.kind === 'bus' && opt.noBus) continue;
@@ -507,6 +508,7 @@ function load(json, net, cart) { const G = JSON.parse(json); return attach(G, ne
 
 function say(G, text, kind) { G.log.push({ t: G.t, text, kind: kind || 'info' }); if (G.log.length > 60) G.log.shift(); }
 function rec(G) { // trace for barometers (night)
+  if (G.night) G.night.drunkMax = Math.max(G.night.drunkMax || 0, G.night.drunk || 0);
   if (G.night) G.night.trace.push([G.t, Math.round(G.stress), Math.round(G.stamina)]);
   if (G.day && !G.night) { const tr = G.day.trace; if (!tr.length || tr[tr.length - 1][0] !== G.t) tr.push([G.t, Math.round(G.stress), Math.round(G.stamina)]); }
 }
@@ -588,7 +590,7 @@ function nodeOptions(G) {
   // rides
   for (const lid of W.linesAt[here] || []) {
     const L = W.lines[lid]; const i = L.idx[here];
-    const tr = G.pos.line && G.pos.line !== lid ? transferMin(W, here, lid) : 0;
+    const tr = G.pos.line && G.pos.line !== lid ? transferMin(W, here, lid) + drunkExtra(G) : 0;
     for (const dir of ['fwd', 'bwd']) {
       const nt = nextTrain(W, L, dir, i, t + tr, evs); if (!nt) continue;
       let k = i; const dests = [];
@@ -702,7 +704,7 @@ function startWalkHome(G, rescue) {
   G.night.decisions.push({ kind: 'walkhome', text: G.W.st[G.pos.node].name + 'から歩いて帰る', w: 3, mins: wh.min });
   say(G, G.W.st[G.pos.node].name + 'から自宅まで歩くことにした（約' + wh.km + 'km）。', 'warn');
 }
-function spotEffect(ty) { const p = []; if (ty.stress) p.push('ストレス' + ty.stress); if (ty.stamina) p.push('体力' + (ty.stamina > 0 ? '＋' : '') + ty.stamina); if (ty.sleepy < 1) p.push('乗り過ごしにくくなる'); return p.join('・'); }
+function spotEffect(ty) { const p = []; if (DRUNK[ty.key] > 0) p.push('酔い＋' + DRUNK[ty.key]); if (DRUNK[ty.key] < 0) p.push('酔いが抜ける'); if (ty.stress) p.push('ストレス' + ty.stress); if (ty.stamina) p.push('体力' + (ty.stamina > 0 ? '＋' : '') + ty.stamina); if (ty.sleepy < 1) p.push('乗り過ごしにくくなる'); return p.join('・'); }
 function hasPendingInfo(G) { for (const id in G.known) if (G.known[id].level === 'vague') return true; return false; }
 function nodeInfo(G) {
   const lines = [];
@@ -721,11 +723,12 @@ function promptOvertime(G) {
   if (G.week.lateAny) { const f = n.forcedOvertime; return P('金曜日の夕方', '今週は遅刻があった。挽回残業が入った。', [opt('ot-' + f.id, f.label + '（退勤 ' + f.leave + '）', '寄り道はほぼ無理')]); }
   return P('金曜日の夕方', '定時で上がれるか。退勤時刻を決める。', n.overtime.map(o => opt('ot-' + o.id, o.label + '（退勤 ' + o.leave + '）', o.note)));
 }
-function spotTy(G, sp) { const b = G.W.spotTypes[sp.type]; const k = sp.boost || 1; return Object.assign({}, b, { stress: Math.round((sp.stress ?? b.stress) * k), stamina: Math.round((sp.stamina ?? b.stamina) * k), price: sp.price ?? b.price }); }
+const DRUNK = { tachinomi: 18, karaoke: 8, ramen: -8, cafe: -10 }; // 酩酊度 per 30 minutes (the player's own axis)
+function spotTy(G, sp) { const b = G.W.spotTypes[sp.type]; const k = sp.boost || 1; return Object.assign({}, b, { key: sp.type, stress: Math.round((sp.stress ?? b.stress) * k), stamina: Math.round((sp.stamina ?? b.stamina) * k), price: sp.price ?? b.price }); }
 function promptSpot(G) {
   const sp = G.night.inSpot; const ty = spotTy(G, sp);
   const open = G.t + 30 <= tm(sp.close);
-  return P(sp.name, ts(G.t) + '。' + (isFinite(G.night.margin) ? '最終接続まで あと' + G.night.margin + '分' : '最終接続はもう無い'),
+  return P(sp.name, ts(G.t) + '。酩酊度 ' + Math.round(G.night.drunk || 0) + ((G.night.drunk || 0) >= 60 ? '（これ以上飲むと危ない）' : '') + '\n' + (isFinite(G.night.margin) ? '最終接続まで あと' + G.night.margin + '分' : '最終接続はもう無い'),
     [opt('stay', 'もう30分いる', ty.price + '円・' + spotEffect(ty), { disabled: !open }), opt('leave', '店を出る', '')]);
 }
 function nightEndOptions(G) {
@@ -872,7 +875,7 @@ function chooseNode(G, id) {
   // ride / bus
   const L = G.W.lines[leg.line];
   const fare = legFare(G, leg.line) + (leg.green && L.green ? L.green.fare : 0);
-  const tr = G.pos.line && G.pos.line !== leg.line ? transferMin(G.W, G.pos.node, leg.line) : 0;
+  const tr = G.pos.line && G.pos.line !== leg.line ? transferMin(G.W, G.pos.node, leg.line) + drunkExtra(G) : 0;
   G.trip = { mode: leg.mode, line: leg.line, dir: leg.dir, from: leg.from, to: leg.to, fromIdx: L.idx[leg.from], toIdx: L.idx[leg.to], cur: L.idx[leg.from], platformAt: G.t + tr, d: leg.d, boarded: false, fare, fareLabel: L.name + (leg.green ? '（グリーン券）' : L.reserved ? '（特急券込み）' : ''), green: !!leg.green };
   // 駆け込み乗車の誘惑: a train is leaving right as we reach the platform
   const evs = G.evs(); const pv = prevTrain(G.W, L, leg.dir, L.idx[leg.from], G.t + tr + 1.01, evs);
@@ -886,7 +889,7 @@ function chooseKakekomi(G, id) {
   const tr = G.trip;
   if (id === 'dash') {
     const r = G.rng();
-    if (r < 0.62) { tr.d = tr.kakekomi.d; tr.platformAt = G.t; G.stress += 2; say(G, '駆け込み成功！ 1本早い電車に乗れた。'); }
+    if (r < 0.62 - (G.night ? (G.night.drunk || 0) / 200 : 0)) { tr.d = tr.kakekomi.d; tr.platformAt = G.t; G.stress += 2; say(G, '駆け込み成功！ 1本早い電車に乗れた。'); }
     else if (r < 0.9) { G.stress += 8; say(G, '駆け込み失敗。目の前でドアが閉まった（ストレス＋8）。'); }
     else { G.stress += 12; G.stamina -= 3; const L = G.W.lines[tr.line]; const nt = nextTrain(G.W, L, tr.dir, tr.cur, nextTrainAfter(G, tr) + 0.5, G.evs()); if (nt) tr.d = nt.d; say(G, 'ドアに挟まれた！ 駅員に注意され、さらに1本遅れた。'); }
   } else say(G, '駆け込まずに見送った。');
@@ -931,6 +934,7 @@ function chooseSpot(G, id) {
   addMoney(G, -ty.price, sp.name + '（30分）', 'spot');
   G.trip = { mode: 'spot', dep: G.t, arr: G.t + 30, spot: sp }; G.phase = 'moving';
   if (sp.type === 'cafe') G.night.cafe = true; if (sp.type === 'tachinomi') G.night.drinks = (G.night.drinks || 0) + 1;
+  if (G.night.drunk >= 60 && (sp.type === 'tachinomi' || sp.type === 'karaoke')) say(G, '⚠ だいぶ酔っている。これ以上飲むと帰り道が危ない。', 'warn');
   say(G, sp.name + 'に入った。');
 }
 function chooseNightEnd(G, id) {
@@ -954,7 +958,7 @@ function chooseNightEnd(G, id) {
 
 // ---- night
 function startNight(G) {
-  G.night = { trace: [], ledger: [], decisions: [], spots: [], margin: Infinity, warned: false, theEnd: false, rescue: null, taxi: false, homeAt: null, startStress: G.stress, startStamina: G.stamina };
+  G.night = { drunk: 0, drunkMax: 0, trace: [], ledger: [], decisions: [], spots: [], margin: Infinity, warned: false, theEnd: false, rescue: null, taxi: false, homeAt: null, startStress: G.stress, startStamina: G.stamina };
   G.known = {}; G.dayEvents = rollNightEvents(G); G.phase = 'nightIntro';
   G.stamina = clamp(G.stamina - 10, 5, 100); // a day's work
 }
@@ -1026,9 +1030,11 @@ function hitokoto(G, outcome) {
     const longSpot = ds.filter(d => d.kind === 'spot').sort((a, b) => b.mins - a.mins)[0];
     if (longSpot && longSpot.mins >= 60) return area(longSpot) + 'の長居が裏目';
     if (ot && ot.mins > 0) return '残業' + ot.mins + '分が裏目';
-    if (n.sleptPast) return 'うたた寝の乗り過ごしが命取り';
+    if (n.wrongWay) return '飲みすぎて逆方向に乗ったのが命取り';
+    if (n.sleptPast) return (n.drunkMax || 0) >= 50 ? '飲みすぎての乗り過ごしが命取り' : 'うたた寝の乗り過ごしが命取り';
     return '最終接続の読み違いが効いた';
   }
+  if (n.wrongWay) return '酔って逆方向、それでも帰り着いた';
   if (n.sleptPast) return '乗り過ごしからの立て直しが効いた';
   if (spot && spot.dStress <= -20) return area(spot) + 'の' + G.W.spotTypes[G.cart.night.spots.find(s => s.name === spot.text).type].name.replace(/／.*/, '') + 'が効いた';
   if (n.bottleneckMargin != null && n.bottleneckMargin <= 5) return '最後の乗り継ぎ、' + n.bottleneckMargin + '分差の読み勝ち';
@@ -1052,6 +1058,7 @@ function tick(G) { // returns list of {type,...} visual cues
   if (G.phase !== 'moving') return [];
   const cues = []; const tr = G.trip; const W = G.W;
   G.t += 1;
+  if (G.night && G.night.drunk) G.night.drunk = clamp(G.night.drunk - 0.15, 0, 100); // sobering up slowly
   for (const m of updateKnowledge(G)) { say(G, m.text, m.kind); cues.push({ type: 'info', kind: m.kind }); }
   if (tr.mode === 'walk' || tr.mode === 'taxi' || tr.mode === 'wait') {
     if (tr.mode === 'walk') {
@@ -1071,6 +1078,7 @@ function tick(G) { // returns list of {type,...} visual cues
   }
   if (tr.mode === 'spot') {
     const ty = spotTy(G, tr.spot);
+    G.night.drunk = clamp((G.night.drunk || 0) + (DRUNK[tr.spot.type] || 0) / 30, 0, 100);
     G.stress = clamp(G.stress + ty.stress / 30, 0, 100); G.stamina = clamp(G.stamina + ty.stamina / 30, 0, 100);
     if (G.t >= tr.arr) { G.trip = null; G.night.margin = nightMargin(G); G.phase = 'spot'; if (!isFinite(G.night.margin) || G.night.margin < 0) { G.night.inSpot && chooseSpotLeaveSilently(G); triggerTheEnd(G, '気づけば最終接続の時刻を過ぎていた。'); } }
     rec(G); return cues;
@@ -1086,6 +1094,15 @@ function tick(G) { // returns list of {type,...} visual cues
   // ride / bus
   const L = W.lines[tr.line]; const evs = G.evs();
   if (!tr.boarded) {
+    if (G.night && (G.night.drunk || 0) >= 50 && !tr.wrongChecked) { // drunk on the platform: the first train that comes in looks like ours
+      tr.wrongChecked = true;
+      const od = tr.dir === 'fwd' ? 'bwd' : 'fwd'; const ni = nextIdx(od, tr.cur);
+      const nt2 = ni >= 0 && ni < L.stops.length ? nextTrain(W, L, od, tr.cur, G.t, evs) : null;
+      const ours = trainTimeAt(W, L, tr.dir, tr.d, tr.cur, evs);
+      if (nt2 && nt2.at < ours && G.rng() < ((G.night.drunk || 0) - 30) / 120) {
+        tr.dir = od; tr.d = nt2.d; tr.toIdx = ni; G.night.wrongWay = true; say(G, '⚠ 酔っていて、反対方向の電車に乗ってしまった！', 'end'); cues.push({ type: 'warn' });
+      }
+    }
     const at = trainTimeAt(W, L, tr.dir, tr.d, tr.cur, evs);
     if (segSuspended(L, tr.dir, tr.cur, at, evs)) { // our train got cancelled before boarding
       const nt = nextTrain(W, L, tr.dir, tr.cur, G.t, evs);
@@ -1130,7 +1147,7 @@ function tick(G) { // returns list of {type,...} visual cues
   }
   if (isDest) {
     // overshoot / can't get off (DEAD END / 降りられない)
-    const sleepy = G.night ? clamp((45 - G.stamina) / 150, 0, 0.3) * (G.night.cafe ? 0.5 : 1) * (tr.standing ? 0.3 : 1) * (1 + 0.15 * (G.night.drinks || 0)) : (G.stress >= 70 ? 0.06 : 0);
+    const sleepy = G.night ? clamp((45 - G.stamina) / 150, 0, 0.3) * (G.night.cafe ? 0.5 : 1) * (tr.standing ? 0.3 : 1) * (1 + (G.night.drunk || 0) / 50) : (G.stress >= 70 ? 0.06 : 0);
     const jam = !G.night && crowd >= 200 ? 0.04 * (crowd - 150) / 50 : 0;
     if (!isTerminal && !G.calm && G.rng() < sleepy + jam) {
       const dead = G.rng() < sleepy / (sleepy + jam + 1e-9);
@@ -1180,7 +1197,7 @@ function chooseSpotLeaveSilently(G) { const sp = G.night.inSpot; if (!sp) return
 function hud(G) {
   const h = { t: G.t, time: ts(G.t), stamina: Math.round(G.stamina ?? 0), stress: Math.round(G.stress ?? 0), baro: 100 - Math.round(G.stress ?? 0), spent: G.week.spent, day: G.week.day, dayName: DAYNAME[G.week.day] };
   if (G.day) { h.cond = COND[G.day.cond]; h.weather = WEATHER[G.day.weather]; }
-  if (G.night) { h.night = true; h.margin = G.night.margin; } else if (G.day) h.toNine = 9 * 60 - G.t;
+  if (G.night) { h.night = true; h.margin = G.night.margin; h.drunk = Math.round(G.night.drunk || 0); } else if (G.day) h.toNine = 9 * 60 - G.t;
   if (G.trip && G.trip.crowd) h.crowd = G.trip.crowd;
   return h;
 }
@@ -1360,7 +1377,7 @@ function play(name, o) { if (typeof sfx === 'function' && A.bgmOn) sfx(name, o);
 window.HUAudio = { unlock, setBgm, play, get on() { return A.bgmOn; }, get started() { return !!A.ac; } };
 })();
 </script>
-<script>window.HU_VERSION = "v0.2.0";/* HURRY UP!! UI controller (mobile portrait first). */
+<script>window.HU_VERSION = "v0.2.1";/* HURRY UP!! UI controller (mobile portrait first). */
 (function () {
 'use strict';
 const $ = (id) => document.getElementById(id);
@@ -1505,7 +1522,7 @@ function renderHud() {
   if (pre) { $('mSta').style.width = '0%'; $('vSta').textContent = '—'; $('mStr').style.width = '0%'; $('vStr').textContent = '—'; $('vMoney').textContent = h.spent.toLocaleString() + '円'; $('vCond').textContent = '—'; $('vCrowd').textContent = ''; return; }
   $('mSta').style.width = h.stamina + '%'; $('vSta').textContent = h.stamina; $('mSta').style.background = h.stamina < 30 ? 'var(--red)' : 'var(--green)';
   $('mStr').style.width = h.baro + '%'; $('vStr').textContent = h.baro; $('mStr').style.background = h.baro < 25 ? 'var(--red)' : h.baro < 50 ? 'var(--amber)' : 'var(--cyan)';
-  $('vMoney').textContent = h.spent.toLocaleString() + '円'; $('vCond').textContent = h.cond || '—';
+  $('vMoney').textContent = h.spent.toLocaleString() + '円'; $('vCond').textContent = h.night ? '酩酊 ' + h.drunk : (h.cond || '—'); $('vCond').style.color = h.night && h.drunk >= 60 ? 'var(--red)' : 'var(--ink)';
   $('vCrowd').textContent = G.phase === 'moving' && h.crowd ? '乗車率' + h.crowd + '%' : '';
 }
 function renderMap() {
