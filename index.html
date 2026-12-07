@@ -1404,6 +1404,8 @@ function renderHud() {
   if (G.night && G.phase !== 'nightIntro') { const m = G.night.margin; dl = isFinite(m) && m >= 0 ? '最終接続まで<br>あと' + m + '分' : '最終接続なし'; warn = !isFinite(m) || m <= 20; }
   else if (G.day && h.toNine != null && G.t > 0 && !['morning', 'eve', 'eveItems'].includes(G.phase)) { dl = h.toNine >= 0 ? '9:00まで<br>あと' + h.toNine + '分' : '9:00を<br>' + (-h.toNine) + '分超過'; warn = h.toNine < 15; }
   $('deadline').innerHTML = dl; $('deadline').classList.toggle('warn', warn);
+  const pre = G.stamina == null || ['eve', 'eveItems'].includes(G.phase) && !G.day;
+  if (pre) { $('mSta').style.width = '0%'; $('vSta').textContent = '—'; $('mStr').style.width = '0%'; $('vStr').textContent = '—'; $('vMoney').textContent = h.money.toLocaleString() + '円'; $('vCond').textContent = '—'; $('vCrowd').textContent = ''; return; }
   $('mSta').style.width = h.stamina + '%'; $('vSta').textContent = h.stamina; $('mSta').style.background = h.stamina < 30 ? 'var(--red)' : 'var(--green)';
   $('mStr').style.width = h.baro + '%'; $('vStr').textContent = h.baro; $('mStr').style.background = h.baro < 25 ? 'var(--red)' : h.baro < 50 ? 'var(--amber)' : 'var(--cyan)';
   $('vMoney').textContent = h.money.toLocaleString() + '円'; $('vCond').textContent = h.cond || '—';
