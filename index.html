@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0f1a">
-<meta name="hu-version" content="v0.2.2">
+<meta name="hu-version" content="v0.3.0">
 <title>HURRY UP!! ― Rush Hour Survival</title>
 <link rel="icon" href="assets/hurry-up-icon-32.png" sizes="32x32">
 <link rel="icon" href="assets/hurry-up-icon-192.png" sizes="192x192">
@@ -44,7 +44,18 @@ button { font:inherit; color:inherit; }
 .meter { display:flex; align-items:center; gap:6px; }
 .bar { flex:1; height:8px; background:#1b2338; border-radius:4px; overflow:hidden; }
 .bar > i { display:block; height:100%; border-radius:4px; transition:width .3s; }
-#mapwrap { position:relative; overflow:hidden; height:36vh; min-height:200px; border-bottom:1px solid var(--line); }
+#scenewrap { position:relative; height:25vh; min-height:140px; max-height:260px; border-bottom:1px solid var(--line); background:#000; overflow:hidden; }
+#scene { display:block; width:100%; height:100%; image-rendering:pixelated; image-rendering:crisp-edges; }
+#scap { position:absolute; left:8px; bottom:6px; font-size:11px; color:#fff; background:rgba(0,0,0,.55); padding:2px 8px; border-radius:10px; pointer-events:none; max-width:80%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#mapwrap { position:fixed; inset:0; z-index:40; background:#05070d; }
+#mapclose { position:absolute; left:50%; transform:translateX(-50%); bottom:calc(14px + env(safe-area-inset-bottom)); width:min(92vw,480px); z-index:2; }
+#evwin { position:fixed; left:50%; top:calc(56px + env(safe-area-inset-top)); transform:translateX(-50%); width:min(94vw,560px); z-index:50; border-radius:14px; overflow:hidden; border:3px solid #f2c94c; box-shadow:0 10px 40px rgba(0,0,0,.7), 0 0 0 2px #000 inset; background:#000; animation:evpop .18s steps(3) both; cursor:pointer; }
+#evwin.packed { border-color:#ff3c5a; animation:evpop .18s steps(3) both, evshake .25s steps(2) infinite .2s; }
+#evwin canvas { display:block; width:100%; aspect-ratio:4/3; image-rendering:pixelated; image-rendering:crisp-edges; }
+.evcap { font-size:14px; padding:8px 12px; color:#fff; background:#0d1222; border-top:2px solid #000; }
+.evcap b { color:var(--amber2); }
+@keyframes evpop { from { transform:translateX(-50%) scale(.6); opacity:0; } to { transform:translateX(-50%) scale(1); opacity:1; } }
+@keyframes evshake { 50% { transform:translateX(calc(-50% + 2px)); } }
 #map { position:absolute; inset:0; overflow:hidden; }
 #map canvas { display:block; width:100% !important; height:100% !important; }
 #mapmsg { position:absolute; left:8px; top:8px; font-size:11px; color:var(--dim); pointer-events:none; }
@@ -76,6 +87,7 @@ table.wk td.num, table.wk th.num { text-align:right; font-variant-numeric:tabula
 .sect { font-size:13px; font-weight:800; color:var(--cyan); margin:12px 0 6px; }
 #menu { position:absolute; inset:0; background:rgba(0,0,0,.7); z-index:30; display:flex; align-items:flex-end; }
 #menu .sheet { width:100%; background:var(--panel); padding:14px; border-radius:14px 14px 0 0; padding-bottom:calc(14px + env(safe-area-inset-bottom)); }
+.btn.warnbtn { border-color:var(--red); color:#ffb3c0; }
 #nomap { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; color:var(--dim); padding:20px; }
 </style>
 </head>
@@ -100,7 +112,8 @@ table.wk td.num, table.wk th.num { text-align:right; font-variant-numeric:tabula
       <div class="meter">体調 <b id="vCond" style="color:var(--ink)">普通</b>　<span id="vCrowd"></span></div>
     </div>
   </header>
-  <div id="mapwrap" class="hidden"><div id="map"></div><div id="mapmsg"></div><div id="maplegend">地上線は上・地下鉄は下・大江戸線は最深部<br><span style="color:#ff7a00">━</span> 遅延　<span style="color:#ff2244">━</span> 運転見合わせ</div></div>
+  <div id="scenewrap" class="hidden"><canvas id="scene" width="256" height="104"></canvas><div id="scap"></div></div>
+  <div id="mapwrap" class="hidden"><div id="map"></div><div id="mapmsg"></div><div id="maplegend">地上線は上・地下鉄は下・大江戸線は最深部<br><span style="color:#ff7a00">━</span> 遅延　<span style="color:#ff2244">━</span> 運転見合わせ</div><button class="btn primary" id="mapclose">路線図を閉じる</button></div>
   <section id="panel" class="hidden"><div id="log"></div><div id="prompt"></div></section>
   <div id="screen" class="screen hidden"></div>
   <div id="menu" class="hidden"><div class="sheet" id="menuSheet"></div></div>
@@ -1377,7 +1390,352 @@ function play(name, o) { if (typeof sfx === 'function' && A.bgmOn) sfx(name, o);
 window.HUAudio = { unlock, setBgm, play, get on() { return A.bgmOn; }, get started() { return !!A.ac; } };
 })();
 </script>
-<script>window.HU_VERSION = "v0.2.2";/* HURRY UP!! UI controller (mobile portrait first). */
+<script>window.HU_SCENE_ASSETS = [];/* HURRY UP!! scenes: the top band (train / bus / taxi / walk / platform / home / sick in bed)
+   and the floating event window (doors open, people step off, then the crowd inside).
+   16-bit style: drawn at low resolution and scaled up with nearest-neighbour.
+   Art: if assets/scene/<name>.png exist (listed in window.HU_SCENE_ASSETS by the build), they replace the
+   code-drawn placeholders. Sprites come from assets/scene/sprites.json + sheets (see tools/scene/). */
+(function () {
+  const SH = 104;            // band height in art pixels (width follows the screen)
+  const EW = 192, EH = 144;  // event window art size (4:3)
+  const IMG = {}, SPR = {};
+  const BASE = 'assets/scene/';
+  function load() {
+    for (const n of (window.HU_SCENE_ASSETS || [])) {
+      if (n === 'sprites.json') continue;
+      const im = new Image(); im.onload = () => { IMG[n.replace(/\.png$/, '')] = im; }; im.src = BASE + n;
+    }
+    if ((window.HU_SCENE_ASSETS || []).includes('sprites.json')) fetch(BASE + 'sprites.json').then(r => r.json()).then(j => {
+      const sheets = {};
+      for (const [k, v] of Object.entries(j)) { const [sheet, x, y, w, h] = v; sheets[sheet] = sheets[sheet] || IMG[sheet.replace(/\.png$/, '')]; SPR[k] = { sheet: sheet.replace(/\.png$/, ''), x, y, w, h }; }
+    }).catch(() => {});
+  }
+  // draw a sprite by name if the art exists; returns false to fall back to code drawing.
+  function spr(c, name, x, y, flip) {
+    const s = SPR[name]; const im = s && IMG[s.sheet]; if (!im) return false;
+    x = Math.round(x - s.w / 2); y = Math.round(y - s.h);
+    if (flip) { c.save(); c.translate(x + s.w, y); c.scale(-1, 1); c.drawImage(im, s.x, s.y, s.w, s.h, 0, 0, s.w, s.h); c.restore(); }
+    else c.drawImage(im, s.x, s.y, s.w, s.h, x, y, s.w, s.h);
+    return true;
+  }
+  // background image: scaled to the height, tiled horizontally with a scroll offset
+  function bgImg(c, name, W, H, off) {
+    const im = IMG[name]; if (!im) return false;
+    const s = H / im.height, w = Math.max(1, Math.round(im.width * s));
+    let x = -Math.round(off % w); if (x > 0) x -= w;
+    for (; x < W; x += w) c.drawImage(im, x, 0, w, H);
+    return true;
+  }
+  const R = (c, col, x, y, w, h) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+
+  // ------------------------------------------------------------------ placeholder painters
+  function sky(c, W, H, night, horizon) {
+    const day = ['#5fb4f5', '#79c4f8', '#94d2fa', '#b4e1fb', '#d3eefc'], nt = ['#070b22', '#0c1230', '#121a40', '#1a2350', '#262c5c'];
+    const p = night ? nt : day; const h = horizon / p.length;
+    p.forEach((col, i) => R(c, col, 0, i * h, W, h + 1));
+    if (night) for (let i = 0; i < 18; i++) R(c, '#cfd8ff', (i * 53) % W, (i * 17) % (horizon * 0.6), 1, 1);
+  }
+  function city(c, W, H, off, night, base, far) {
+    const seed = (i) => ((i * 9301 + 49297) % 233280) / 233280;
+    const step = far ? 22 : 30, sp = far ? 0.25 : 0.55;
+    const o = off * sp; const i0 = Math.floor(o / step) - 1;
+    for (let i = i0; i < i0 + W / step + 3; i++) {
+      const x = i * step - o, h = (far ? 18 : 26) + Math.floor(seed(i + (far ? 77 : 0)) * (far ? 26 : 30)), w = step - 3;
+      R(c, night ? (far ? '#1a1f3c' : '#232a4c') : (far ? '#9fb0c8' : '#c7cfdc'), x, base - h, w, h);
+      R(c, night ? '#141831' : '#a9b4c6', x, base - h, w, 2);
+      for (let yy = base - h + 5; yy < base - 4; yy += 6) for (let xx = x + 3; xx < x + w - 3; xx += 5) {
+        const lit = night ? seed(i * 31 + yy + xx) > 0.45 : false;
+        R(c, lit ? '#ffd970' : night ? '#2e3760' : '#7d93b8', xx, yy, 2, 3);
+      }
+    }
+  }
+  function rails(c, W, H, off, night, y) {
+    R(c, night ? '#2a2630' : '#8a8278', 0, y, W, H - y);
+    R(c, night ? '#3b3540' : '#a89f93', 0, y, W, 3);
+    for (let x = -((off * 1.0) % 8); x < W; x += 8) R(c, night ? '#1e1a22' : '#6b5f52', x, y + 7, 5, 2);
+    R(c, night ? '#55505c' : '#d0d0d0', 0, y + 5, W, 1); R(c, night ? '#55505c' : '#d0d0d0', 0, y + 9, W, 1);
+    // catenary poles
+    for (let x = -((off * 1.0) % 64); x < W; x += 64) { R(c, night ? '#3a3a48' : '#7b7f88', x, y - 62, 2, 62); R(c, night ? '#3a3a48' : '#7b7f88', x - 4, y - 60, 14, 2); }
+    R(c, night ? '#3a3a48' : '#5c6068', 0, y - 56, W, 1);
+  }
+  function train(c, x, y, cars, col, night, sub) {
+    const L = 118;
+    if (SPR[sub ? 'subway-car' : 'train-car']) { for (let k = 0; k < cars; k++) spr(c, sub ? 'subway-car' : 'train-car', x + k * (L + 3) + L / 2, y, false); return; }
+    for (let k = 0; k < cars; k++) {
+      const cx = x + k * (L + 3);
+      R(c, '#7d838d', cx, y - 34, L, 3);                     // roof
+      R(c, sub ? '#b8bec8' : '#cfd4dc', cx, y - 31, L, 25);   // body
+      R(c, col, cx, y - 14, L, 4);                            // stripe
+      R(c, col, cx, y - 30, L, 2);
+      for (let d = 0; d < 4; d++) {                           // doors + windows
+        const dx = cx + 8 + d * 28;
+        R(c, '#e5e8ee', dx, y - 28, 9, 22); R(c, night || sub ? '#ffe9a6' : '#2d3b57', dx + 2, y - 26, 5, 8);
+        if (d < 3) for (let w = 0; w < 2; w++) R(c, night || sub ? '#ffe9a6' : '#2d3b57', dx + 12 + w * 8, y - 26, 6, 8);
+      }
+      R(c, '#2b2b30', cx + 10, y - 6, 22, 5); R(c, '#2b2b30', cx + L - 32, y - 6, 22, 5); // bogies
+      R(c, '#111', cx + 13, y - 2, 4, 3); R(c, '#111', cx + 25, y - 2, 4, 3); R(c, '#111', cx + L - 29, y - 2, 4, 3); R(c, '#111', cx + L - 17, y - 2, 4, 3);
+    }
+  }
+  function bus(c, x, y, night, shuttle) {
+    if (spr(c, shuttle ? 'shuttle-bus' : 'bus', x + 39, y, false) || shuttle && spr(c, 'bus', x + 39, y, false)) return;
+    R(c, shuttle ? '#e8e8e8' : '#f2f2ee', x, y - 30, 78, 24); R(c, shuttle ? '#3d6fd8' : '#2fae62', x, y - 14, 78, 4); R(c, '#bcbcb4', x, y - 30, 78, 2);
+    for (let i = 0; i < 7; i++) R(c, night ? '#ffe9a6' : '#2d3b57', x + 4 + i * 10, y - 26, 8, 9);
+    R(c, '#2d3b57', x + 70, y - 26, 7, 14); R(c, '#ffeb7a', x + 75, y - 10, 3, 3);
+    R(c, '#1b1b1f', x + 10, y - 7, 12, 7); R(c, '#1b1b1f', x + 56, y - 7, 12, 7); R(c, '#777', x + 14, y - 4, 4, 2); R(c, '#777', x + 60, y - 4, 4, 2);
+    if (shuttle) { R(c, '#fff8', x + 20, y - 36, 34, 6); }
+  }
+  function taxi(c, x, y, night) {
+    if (spr(c, 'taxi', x + 24, y, false)) return;
+    R(c, '#f7c51e', x + 8, y - 20, 30, 8); R(c, '#f7c51e', x, y - 13, 48, 9); R(c, night ? '#ffe9a6' : '#2d3b57', x + 11, y - 18, 11, 5); R(c, night ? '#ffe9a6' : '#2d3b57', x + 24, y - 18, 11, 5);
+    R(c, '#eee', x + 19, y - 24, 9, 4); R(c, '#d33', x + 19, y - 21, 9, 1); R(c, '#ffeb7a', x + 45, y - 11, 3, 3);
+    R(c, '#1b1b1f', x + 6, y - 6, 9, 6); R(c, '#1b1b1f', x + 33, y - 6, 9, 6);
+  }
+  const PAL = [
+    ['#f3f3f3', '#2a2f45', '#3a2b20', '#e9b98f'], ['#6b7da8', '#23263a', '#151515', '#f0c49b'], ['#e7d9c9', '#3d3d48', '#55331f', '#e4b48c'],
+    ['#c7465a', '#2f3042', '#1a1a1a', '#f2c7a3'], ['#2f4f7f', '#2b2b2b', '#2a1d14', '#dfae86'], ['#f4f0e6', '#4b5d3a', '#3a2516', '#eebf98'],
+  ];
+  // person: (x,y)=feet; pose 'walk'|'stand'|'front'|'sit'|'run'; fr = frame
+  function person(c, x, y, pose, fr, pi, flip, hero) {
+    if (hero && spr(c, 'hero-' + pose + (pose === 'walk' || pose === 'run' ? '-' + (fr % 4) : ''), x, y, flip)) return;
+    if (!hero && spr(c, 'pax-' + pose + '-' + (pi % 6), x, y, flip)) return;
+    const [shirt, pants, hair, skin] = hero ? ['#ffffff', '#2a2f45', '#222', '#efc09a'] : PAL[pi % PAL.length];
+    x = Math.round(x); y = Math.round(y); const f = flip ? -1 : 1;
+    if (pose === 'sit') { R(c, pants, x - 3, y - 7, 7, 3); R(c, pants, x + 2 * f, y - 5, 2, 5); R(c, shirt, x - 3, y - 14, 6, 7); R(c, skin, x - 2, y - 19, 5, 5); R(c, hair, x - 2, y - 20, 5, 2); return; }
+    const leg = pose === 'walk' || pose === 'run' ? [[0, 0], [2, -2], [0, 0], [-2, 2]][fr % 4] : [0, 0];
+    R(c, pants, x - 2 + leg[0], y - 6, 2, 6); R(c, pants, x + 1 + leg[1], y - 6, 2, 6);
+    R(c, shirt, x - 3, y - 13, 7, 7);
+    if (hero) R(c, '#c0303a', x, y - 12, 1, 4);
+    R(c, skin, x - 2, y - 18, 5, 5); R(c, hair, x - 2, y - 19, 5, 2);
+    if (pose !== 'front') R(c, hair, x - 2 * f - (f < 0 ? 0 : 1), y - 18, 2, 3);
+    if (hero && pose !== 'front') R(c, '#8a5a2b', x - 1 + 3 * f, y - 8, 4, 3); // briefcase
+  }
+
+  // ------------------------------------------------------------------ the top band
+  let band = null, bctx = null, off = 0, lastT = 0, raf = 0, st = { k: 'room' }, capEl = null;
+  function stateOf(G) {
+    if (!G) return { k: 'room' };
+    const W = G.W, night = !!G.night || G.t >= 18 * 60 || ['eve', 'eveItems'].includes(G.phase);
+    const at = W.st[G.pos.node] || {};
+    if (['eve', 'eveItems'].includes(G.phase)) return { k: 'room', night: true, cap: '前夜・自宅' };
+    if (G.phase === 'morning') return { k: 'room', cap: '朝・自宅' };
+    if (G.phase === 'absent' || G.phase === 'unwell' && !G.trip) return { k: 'sick', cap: '体調不良で休む' };
+    if (G.phase === 'theEnd') return { k: 'walk', night: true, still: true, dark: true, cap: at.name ? at.name + '・終電後' : '終電後' };
+    const tr = G.trip;
+    if (G.phase === 'moving' && tr) {
+      if (tr.mode === 'ride' || tr.mode === 'bus') {
+        const L = W.lines[tr.line];
+        if (!tr.boarded) return L.kind === 'bus' ? { k: 'busstop', night, cap: (at.name || '') + '・バス停で待つ' } : { k: 'platform', night, col: L.color, sub: L.layer !== 'surface', cap: (W.st[L.stops[tr.cur]] || {}).name + '・' + L.name + 'を待つ' };
+        if (L.kind === 'bus') return { k: 'bus', night, cap: L.name };
+        if (L.relax) return { k: 'ferry', night, cap: L.name };
+        return { k: L.layer === 'surface' ? 'train' : 'subway', night, col: L.color, cap: L.name + (tr.seated ? '・座れた' : '・立って乗る') };
+      }
+      if (tr.mode === 'shuttle') return { k: 'bus', night, shuttle: true, still: G.t < tr.dep, cap: G.t < tr.dep ? '振替バスの列に並ぶ' : '振替バス' };
+      if (tr.mode === 'taxi') return { k: 'taxi', night, cap: 'タクシー' };
+      if (tr.mode === 'walk') return { k: 'walk', night, tired: tr.long, cap: tr.long ? '歩いて帰る' : '歩く' };
+      if (tr.mode === 'spot') return { k: 'walk', night: true, still: true, cap: tr.spot.name };
+      if (tr.mode === 'wait') return { k: 'platform', night, still: true, cap: '様子を見る' };
+    }
+    if (G.pos.node === G.cart.home.node) return { k: 'room', night, cap: '自宅' };
+    if (at.kind === 'station' || (W.linesAt[G.pos.node] || []).length) return { k: 'platform', night, still: true, empty: true, cap: at.name || '' };
+    return { k: 'walk', night, still: true, cap: at.name || '' };
+  }
+  function paintBand(t) {
+    if (!bctx) return;
+    const W = band.width, H = band.height, s = st, n = !!s.night, c = bctx;
+    const moving = !s.still; const fr = Math.floor(t / 140);
+    c.clearRect(0, 0, W, H);
+    const ground = H - 18;
+    if (s.k === 'train' || s.k === 'platform' && !s.sub) {
+      if (bgImg(c, s.k === 'platform' ? 'bg-platform' : 'bg-rail-' + (n ? 'night' : 'day'), W, H, s.k === 'train' ? off : 0)) { if (n && s.k === 'platform') { c.fillStyle = 'rgba(10,14,50,.45)'; c.fillRect(0, 0, W, H); } } else {
+        sky(c, W, H, n, ground - 10); city(c, W, H, s.k === 'train' ? off : 0, n, ground - 12, true); city(c, W, H, s.k === 'train' ? off : 0, n, ground - 8, false); rails(c, W, H, s.k === 'train' ? off * 1.6 : 0, n, ground - 2);
+      }
+      if (s.k === 'train') train(c, Math.round(W / 2 - 180), ground + 4, 3, s.col || '#2fbf5f', n, false);
+      else platformFg(c, W, H, ground, n, s, fr);
+    } else if (s.k === 'subway' || s.k === 'platform') {
+      if (!bgImg(c, s.k === 'platform' ? 'bg-platform-subway' : 'bg-subway', W, H, s.k === 'subway' ? off * 1.8 : 0)) {
+        R(c, '#14161c', 0, 0, W, H); R(c, '#1f222b', 0, 10, W, H - 30);
+        for (let x = -((s.k === 'subway' ? off * 2.4 : 0) % 48); x < W; x += 48) { R(c, '#ffe9a6', x, 14, 10, 2); R(c, '#2a2e38', x + 24, 10, 3, H - 30); }
+        R(c, '#2b2b30', 0, ground, W, H - ground);
+      }
+      if (s.k === 'subway') train(c, Math.round(W / 2 - 180), ground + 4, 3, s.col || '#9caeb7', n, true);
+      else platformFg(c, W, H, ground, n, s, fr);
+    } else if (s.k === 'bus' || s.k === 'taxi' || s.k === 'walk' || s.k === 'busstop') {
+      const o = moving ? off * (s.k === 'walk' ? (s.tired ? 0.35 : 0.6) : 1.4) : 0;
+      if (!bgImg(c, 'bg-street-' + (n ? 'night' : 'day'), W, H, o)) {
+        sky(c, W, H, n, ground - 14); city(c, W, H, o * 0.5, n, ground - 16, true); city(c, W, H, o, n, ground - 12, false);
+        R(c, n ? '#3a3a44' : '#b9b3a6', 0, ground - 12, W, 6);   // sidewalk
+        R(c, n ? '#24242c' : '#5d5d66', 0, ground - 6, W, H);    // road
+        for (let x = -(o * 1.3 % 24); x < W; x += 24) R(c, '#e8e8e8', x, ground + 5, 10, 1);
+        if (n) for (let x = -(o % 70); x < W; x += 70) { R(c, '#444', x, ground - 40, 2, 30); R(c, '#ffe28a', x - 3, ground - 41, 8, 2); }
+      }
+      if (s.dark) { c.fillStyle = 'rgba(0,0,20,.45)'; c.fillRect(0, 0, W, H); }
+      const cx = Math.round(W / 2);
+      if (s.k === 'bus') bus(c, cx - 39, ground + 8, n, s.shuttle);
+      else if (s.k === 'taxi') taxi(c, cx - 24, ground + 8, n);
+      else if (s.k === 'busstop') { R(c, '#3a3f4a', cx + 26, ground - 40, 2, 30); R(c, '#2fae62', cx + 21, ground - 44, 12, 9); person(c, cx, ground - 7, 'stand', 0, 0, false, true); person(c, cx - 14, ground - 7, 'stand', 0, 2, false); }
+      else person(c, cx, ground - 7 + (s.tired && fr % 4 === 1 ? 1 : 0), moving ? (s.tired ? 'walk' : 'walk') : 'stand', moving ? fr : 0, 0, false, true);
+      if (s.tired) R(c, '#9ad0ff', cx + 4, ground - 27 + (fr % 3), 1, 2);
+    } else if (s.k === 'ferry') {
+      sky(c, W, H, n, ground - 20);
+      R(c, n ? '#0d1a3a' : '#2f7fc4', 0, ground - 20, W, H);
+      for (let x = -(off * 0.8 % 16); x < W; x += 16) R(c, n ? '#24366a' : '#8cc8f2', x, ground - 12 + ((x / 16) % 2 ? 4 : 0), 7, 1);
+      const cx = Math.round(W / 2);
+      R(c, '#f3f3f3', cx - 50, ground - 26, 100, 12); R(c, '#1d4f9a', cx - 50, ground - 16, 100, 4); R(c, '#e0e0e0', cx - 28, ground - 36, 50, 10);
+      for (let i = 0; i < 6; i++) R(c, n ? '#ffe9a6' : '#2d3b57', cx - 24 + i * 8, ground - 33, 5, 4);
+      R(c, '#d33', cx + 4, ground - 46, 6, 10);
+    } else if (s.k === 'room' || s.k === 'sick') {
+      if (!bgImg(c, 'bg-room', W, H, 0)) {
+        R(c, n || s.k === 'sick' ? '#3b3550' : '#e9dcc4', 0, 0, W, H); R(c, n ? '#2b2740' : '#cdbb9b', 0, ground - 4, W, H);
+        const wx = Math.round(W * 0.62); R(c, '#5a4632', wx - 2, 14, 52, 38); R(c, n ? '#10173a' : '#a9dcff', wx, 16, 48, 34); R(c, '#5a4632', wx + 23, 16, 2, 34);
+        if (n) R(c, '#fff7c2', wx + 34, 22, 4, 4); else R(c, '#ffe45c', wx + 8, 22, 6, 6);
+        R(c, '#7a5a3c', 16, ground - 26, 30, 22); R(c, '#a07a54', 16, ground - 26, 30, 3); // desk
+        R(c, '#222', 26, ground - 36, 12, 9); R(c, '#4ec7ff', 27, ground - 35, 10, 6); // clock
+      }
+      const cx = Math.round(W * 0.38);
+      if (s.k === 'sick') {
+        R(c, '#e6e9f2', cx - 34, ground - 6, 68, 8); R(c, '#9db6e8', cx - 20, ground - 10, 54, 8); R(c, '#fff', cx - 34, ground - 11, 14, 6);
+        R(c, '#efc09a', cx - 30, ground - 15, 6, 5); R(c, '#222', cx - 30, ground - 16, 6, 2); R(c, '#fff', cx - 31, ground - 17, 8, 2);
+        R(c, '#d33', cx + 40, ground - 8, 1, 6); R(c, '#eee', cx + 39, ground - 10, 3, 3); // thermometer
+        if (fr % 8 < 4) { c.fillStyle = '#ffffff'; c.font = '7px sans-serif'; c.fillText('z', cx - 22, ground - 22 - (fr % 4)); }
+      } else person(c, cx, ground - 5, 'front', 0, 0, false, true);
+    }
+  }
+  function platformFg(c, W, H, ground, n, s, fr) {
+    const cx = Math.round(W / 2);
+    if (!IMG[s.sub ? 'bg-platform-subway' : 'bg-platform']) {
+      R(c, n ? '#4a4652' : '#bdb6aa', 0, ground - 6, W, H); R(c, '#f2c94c', 0, ground - 4, W, 2);
+      R(c, n ? '#2a2834' : '#8d867b', 0, ground - 6, W, 1);
+      R(c, '#2d3a5c', cx + 30, ground - 52, 44, 12); R(c, s.col || '#2fbf5f', cx + 30, ground - 52, 44, 2);
+    }
+    if (!s.empty) { person(c, cx - 30, ground - 4, 'front', 0, 1); person(c, cx - 18, ground - 4, 'front', 0, 3); person(c, cx + 18, ground - 4, 'front', 0, 4); }
+    person(c, cx, ground - 4, 'front', 0, 0, false, true);
+  }
+  function loop(t) {
+    raf = requestAnimationFrame(loop);
+    if (t - lastT < 80) return; // ~12 fps, 16-bit choppiness
+    if (!st.still && ['train', 'subway', 'bus', 'taxi', 'walk', 'ferry'].includes(st.k)) off += (t - lastT) * 0.06;
+    lastT = t; paintBand(t);
+  }
+  function mount(canvas, cap) {
+    band = canvas; capEl = cap; bctx = band.getContext('2d'); bctx.imageSmoothingEnabled = false;
+    const fit = () => { const r = band.getBoundingClientRect(); if (!r.height) return; band.height = SH; band.width = Math.max(120, Math.round(SH * r.width / r.height)); bctx.imageSmoothingEnabled = false; };
+    new ResizeObserver(fit).observe(band); fit();
+    if (!raf) raf = requestAnimationFrame(loop);
+  }
+  function update(G) { st = stateOf(G); if (capEl) capEl.textContent = st.cap || ''; }
+
+  // ------------------------------------------------------------------ event window
+  let ev = null;
+  const LEVELS = [
+    { max: 100, label: '空いている', n: 3 }, { max: 150, label: 'やや混んでいる', n: 9 },
+    { max: 199, label: '混んでいる', n: 16 }, { max: 1e9, label: 'かなり混んでいる', n: 30 },
+  ];
+  const levelOf = (crowd) => LEVELS.find(l => crowd <= l.max);
+  // kind: 'train'|'bus'; crowd: percent; opts: {night, title, speed, onDone}
+  function event(kind, crowd, opts) {
+    opts = opts || {};
+    close(true);
+    const box = document.createElement('div'); box.id = 'evwin';
+    const cv = document.createElement('canvas'); cv.width = EW; cv.height = EH;
+    const cap = document.createElement('div'); cap.className = 'evcap';
+    box.appendChild(cv); box.appendChild(cap); document.body.appendChild(box);
+    const lv = levelOf(crowd), sp = opts.speed || 1;
+    const T = { arrive: 350 / sp, open: 450 / sp, out: 1000 / sp, wipe: 250 / sp, inside: 1700 / sp };
+    const t1 = T.arrive, t2 = t1 + T.open, t3 = t2 + T.out, t4 = t3 + T.wipe, t5 = t4 + T.inside;
+    const offN = kind === 'bus' ? 2 : 2 + Math.floor(Math.random() * 3);
+    ev = { box, cv, c: cv.getContext('2d'), cap, kind, crowd, lv, col: opts.color, start: performance.now(), t: [t1, t2, t3, t4, t5], offN, night: !!opts.night, onDone: opts.onDone, title: opts.title || '' };
+    ev.c.imageSmoothingEnabled = false;
+    box.addEventListener('click', () => { if (!ev) return; const el = performance.now() - ev.start; if (el < t4) ev.start = performance.now() - t4; else close(); });
+    ev.raf = requestAnimationFrame(evLoop);
+  }
+  function evLoop(now) {
+    if (!ev) return; ev.raf = requestAnimationFrame(evLoop);
+    const el = now - ev.start, [t1, t2, t3, t4, t5] = ev.t, c = ev.c;
+    if (el >= t5) return close();
+    if (el < t4) {
+      const opened = el < t1 ? 0 : Math.min(4, Math.floor((el - t1) / ((t2 - t1) / 4)) + 1); // 16-bit door steps 0..4
+      drawDoorView(c, ev, opened, el < t2 ? 0 : (el - t2) / (t3 - t2));
+      ev.cap.textContent = (ev.title ? ev.title + '　' : '') + (ev.kind === 'bus' ? 'バスが到着' : '電車が到着') + (opened >= 4 ? '・降りる人を待つ' : '');
+      if (el > t3) { const k = (el - t3) / (t4 - t3); c.fillStyle = '#000'; c.fillRect(0, 0, Math.round(EW * k), EH); }
+    } else {
+      drawInside(c, ev, Math.floor((el - t4) / 120));
+      ev.cap.innerHTML = '<b>車内：' + ev.lv.label + '</b>　乗車率 ' + ev.crowd + '%';
+      ev.box.classList.toggle('packed', ev.crowd >= 200);
+    }
+  }
+  function drawDoorView(c, ev, opened, outK) {
+    const night = ev.night, bus = ev.kind === 'bus';
+    const bgName = bus ? 'ev-bus-door' : 'ev-train-door';
+    // doorway: the inside seen through the opening
+    const dm = IMG[bgName] && SPR['doorway-' + bgName]; // doorway rectangle measured on the delivered art
+    const dx = dm ? dm.x : EW / 2 - 24, dy = dm ? dm.y : 26, dw = dm ? dm.w : 48, dh = dm ? dm.h : 92;
+    if (bgImg(c, bgName, EW, EH, 0)) { if (night) { c.fillStyle = 'rgba(10,14,50,.35)'; c.fillRect(0, 0, EW, EH); } } else {
+      R(c, night ? '#0f1430' : '#9fd3f5', 0, 0, EW, EH);
+      R(c, bus ? '#f2f2ee' : '#cfd4dc', 0, 14, EW, 112); R(c, bus ? '#2fae62' : (ev.col || '#2fbf5f'), 0, 96, EW, 6);
+      for (const wx of [8, 144]) R(c, night ? '#ffe9a6' : '#2d3b57', wx, 30, 40, 34);
+      R(c, '#7d838d', 0, 10, EW, 4);
+      R(c, night ? '#3a3640' : '#bdb6aa', 0, 126, EW, 18); R(c, '#f2c94c', 0, 128, EW, 2);
+    }
+    // interior visible in the doorway
+    R(c, '#f4ecd2', dx, dy, dw, dh); R(c, '#c9b98a', dx, dy + dh - 14, dw, 14);
+    const crowdIn = Math.min(6, Math.ceil(ev.lv.n / 5));
+    for (let i = 0; i < crowdIn; i++) person(c, dx + 8 + (i * 9) % 36, dy + dh - 2 - (i > 3 ? 2 : 0), 'front', 0, i + 1);
+    // door leaves slide apart in 4 steps
+    const leaf = Math.round(dw / 2 * (1 - opened / 4));
+    if (leaf > 0) {
+      const ds = SPR[bus ? 'door-bus' : 'door-train'], dim = ds && IMG[ds.sheet];
+      if (dim) {
+        c.save(); c.beginPath(); c.rect(dx, dy, dw, dh); c.clip();
+        c.drawImage(dim, ds.x, ds.y, ds.w, ds.h, dx + leaf - dw / 2, dy, dw / 2, dh);
+        c.translate(dx + dw - leaf + dw / 2, dy); c.scale(-1, 1); c.drawImage(dim, ds.x, ds.y, ds.w, ds.h, 0, 0, dw / 2, dh);
+        c.restore();
+      } else {
+        R(c, '#e5e8ee', dx, dy, leaf, dh); R(c, '#e5e8ee', dx + dw - leaf, dy, leaf, dh);
+        if (leaf > 8) { R(c, night ? '#ffe9a6' : '#2d3b57', dx + 4, dy + 8, leaf - 8, 30); R(c, night ? '#ffe9a6' : '#2d3b57', dx + dw - leaf + 4, dy + 8, leaf - 8, 30); }
+        R(c, '#8a909a', dx + leaf - 1, dy, 1, dh); R(c, '#8a909a', dx + dw - leaf, dy, 1, dh);
+      }
+    }
+    R(c, '#6d737d', dx - 2, dy - 2, dw + 4, 2); R(c, '#6d737d', dx - 2, dy, 2, dh); R(c, '#6d737d', dx + dw, dy, 2, dh);
+    // people stepping off: alternate left/right out of the door onto the platform
+    if (opened >= 4) {
+      for (let i = 0; i < ev.offN; i++) {
+        const k = Math.min(1, Math.max(0, outK * (ev.offN + 1) - i)); if (k <= 0) continue;
+        const left = i % 2 === 0; const x = EW / 2 + (left ? -1 : 1) * (4 + k * 80);
+        person(c, x, 140 - (k < 0.15 ? 14 * (1 - k / 0.15) : 0), 'walk', Math.floor(k * 12), i + 2, left);
+      }
+      if (outK > 0.6) person(c, EW / 2 - 40 + Math.round((outK - 0.6) * 90), 140, 'walk', Math.floor(outK * 14), 0, false, true);
+    } else person(c, EW / 2 - 40, 140, 'stand', 0, 0, false, true);
+  }
+  function drawInside(c, ev, fr) {
+    const bus = ev.kind === 'bus', night = ev.night, n = ev.lv.n;
+    if (!bgImg(c, bus ? 'ev-bus-inside' : 'ev-train-inside', EW, EH, 0)) {
+      R(c, '#f4ecd2', 0, 0, EW, EH); R(c, '#d9ccaa', 0, 0, EW, 10);
+      for (let x = 10; x < EW; x += 46) { R(c, night ? '#111a3a' : '#9fd3f5', x, 20, 34, 30); R(c, '#bbb', x, 20, 34, 2); }
+      for (let x = 6; x < EW; x += 12) { R(c, '#aaa', x, 10, 1, 10); R(c, '#eee', x - 2, 20, 5, 4); } // straps
+      R(c, '#c9b98a', 0, EH - 24, EW, 24); R(c, bus ? '#3a8a5a' : '#3d6fb8', 0, EH - 44, EW, 14); // seats
+    }
+    // seated row
+    const seated = Math.min(12, Math.max(2, Math.round(n * 0.7)));
+    for (let i = 0; i < seated; i++) person(c, 12 + i * 15, EH - 30, 'sit', 0, i + 3);
+    // standing rows, front rows lower; at 200%+ they overlap and sway
+    const standing = Math.max(0, n - seated);
+    const rows = standing > 16 ? 3 : standing > 6 ? 2 : 1;
+    for (let i = 0; i < standing; i++) {
+      const r = i % rows, k = Math.floor(i / rows), per = Math.ceil(standing / rows);
+      const sway = ev.crowd >= 200 ? ((fr + i) % 4 < 2 ? 1 : 0) : 0;
+      const x = 8 + (k + (r % 2) * 0.5) * ((EW - 16) / Math.max(1, per - 0.5)) + sway;
+      person(c, x, EH - 8 - (rows - 1 - r) * 10, 'front', 0, i + 1);
+    }
+    person(c, EW / 2 + (ev.crowd >= 200 ? (fr % 4 < 2 ? 1 : -1) : 0), EH - 2, 'front', 0, 0, false, true);
+    if (ev.crowd >= 200) { for (let i = 0; i < 4; i++) R(c, '#9ad0ff', EW / 2 - 8 + i * 5, EH - 26 + ((fr + i) % 3), 1, 2); }
+  }
+  function close(silent) {
+    if (!ev) return; cancelAnimationFrame(ev.raf); ev.box.remove(); const d = ev.onDone; ev = null; if (!silent && d) d();
+  }
+  window.HUScene = { load, mount, update, event, busy: () => !!ev, close, levelOf };
+})();
+</script>
+<script>window.HU_VERSION = "v0.3.0";/* HURRY UP!! UI controller (mobile portrait first). */
 (function () {
 'use strict';
 const $ = (id) => document.getElementById(id);
@@ -1413,6 +1771,12 @@ $('bgmBtn').addEventListener('click', () => { HUAudio.setBgm(!HUAudio.on); if (H
 function renderBgmBtn() { $('bgmBtn').textContent = HUAudio.on ? '♪' : '♪̸'; $('bgmBtn').style.opacity = HUAudio.on ? 1 : 0.5; }
 renderBgmBtn();
 $('menuBtn').addEventListener('click', openMenu);
+$('mapclose').addEventListener('click', () => { S('ui'); closeMap(); });
+// starting over while a save exists asks three times
+function confirm3(a, warn, done) {
+  let n = 0; const msgs = ['本当に？ ' + warn + '（あと2回）', 'もう一度確認します（あと1回）', '最終確認：最初からやり直す'];
+  return () => { const b = document.querySelector('button[data-a="' + a + '"]'); if (n >= 3) return done(); if (b) { b.textContent = '⚠ ' + msgs[n]; b.classList.add('warnbtn'); } n++; };
+}
 
 // ---------------------------------------------------------------- boot / pass issue
 function boot() {
@@ -1421,7 +1785,7 @@ function boot() {
     let info = ''; try { const o = JSON.parse(saved); info = (o.night ? '金曜の夜' : HU.DAYNAME[o.week.day] + '曜日') + '（' + (o.cartName || '') + '）'; } catch (e) {}
     screen('<h2>おかえりなさい</h2><p class="small">保存された週があります：' + esc(info) + '</p>' +
       btn('resume', '▶ 続きから', true) + btn('new', '新しい週を始める'),
-      { resume: () => resume(saved), new: () => passScreen() });
+      { resume: () => resume(saved), new: confirm3('new', '保存された週は消えます', () => { try { localStorage.removeItem(SAVE); } catch (e) {} passScreen(); }) });
   } else passScreen();
 }
 function passScreen(sel) {
@@ -1453,10 +1817,13 @@ function resume(saved) {
   startGame();
 }
 function startGame() {
-  ['hud', 'mapwrap', 'panel'].forEach(id => $(id).classList.remove('hidden')); hideScreen();
-  if (!map) initMap();
+  ['hud', 'scenewrap', 'panel'].forEach(id => $(id).classList.remove('hidden')); hideScreen();
+  if (!sceneOn) { HUScene.load(); HUScene.mount($('scene'), $('scap')); sceneOn = true; }
   lastMoney = G.week.spent; render();
 }
+let sceneOn = false;
+function openMap() { $('mapwrap').classList.remove('hidden'); if (!map) initMap(); else renderMap(); }
+function closeMap() { $('mapwrap').classList.add('hidden'); }
 function initMap() {
   const make = () => { try { map = window.HUCreateMap($('map'), G.W); render(); } catch (e) { console.warn(e); $('map').innerHTML = '<div id="nomap">3D路線図を表示できませんでした（WebGL が使えない環境です）</div>'; } };
   if (window.HUCreateMap) make(); else window.addEventListener('humap-ready', make, { once: true });
@@ -1466,7 +1833,7 @@ function initMap() {
 function persist() { try { const s = JSON.parse(HU.save(G)); s.cartName = cart.name; localStorage.setItem(SAVE, JSON.stringify(s)); } catch (e) {} }
 function render() {
   if (!G) return;
-  renderHud(); renderMap(); renderLog();
+  renderHud(); if (!$('mapwrap').classList.contains('hidden')) renderMap(); renderLog(); HUScene.update(G);
   if (G.week.spent > lastMoney) S('coin'); lastMoney = G.week.spent;
   if (G.phase !== lastPhase) { if (G.phase === 'theEnd') { S('end'); S('thud'); } lastPhase = G.phase; }
   if (G.phase === 'moving') { renderMoving(); if (!timer) timer = setInterval(step, Math.round(160 / fast)); return; }
@@ -1498,9 +1865,10 @@ function act(id) {
 }
 function step() {
   if (!G || G.phase !== 'moving') { render(); return; }
+  if (HUScene.busy()) return; // the event window holds the clock
   const cues = HU.tick(G);
   for (const c of cues) {
-    if (c.type === 'board') { S('bell', { vol: 0.5 }); setTimeout(() => S('doorClose'), 250); }
+    if (c.type === 'board') { S('door', { vol: 0.8 }); boardEvent(); }
     if (c.type === 'alight' || c.type === 'arrive') S('door', { vol: 0.8 });
     if (c.type === 'step') S('step', { vol: 0.5 });
     if (c.type === 'warn' || c.type === 'stop') S('warn');
@@ -1509,6 +1877,14 @@ function step() {
     if (c.type === 'station') { S('tick', { vol: 0.4 }); persist(); }
   }
   render();
+}
+function boardEvent() {
+  const tr = G.trip; if (!tr || !(tr.mode === 'ride' || tr.mode === 'bus')) return;
+  const L = G.W.lines[tr.line]; if (L.relax) return;
+  const crowd = Math.round(HU.crowdAt(G, L, tr.dir, G.t));
+  const st = G.W.st[L.stops[tr.cur]] || {};
+  HUScene.event(L.kind === 'bus' ? 'bus' : 'train', crowd, { night: !!G.night || G.t >= 18 * 60, title: st.name + '・' + L.name, color: L.color, speed: fast > 1 ? 2.5 : 1,
+    onDone: () => { S('bell', { vol: 0.5 }); setTimeout(() => S('doorClose'), 250); } });
 }
 function renderHud() {
   const h = HU.hud(G);
@@ -1633,9 +2009,9 @@ function staChart(N) { return chartFrame(N, p => p[2], '#3ddc84', null) + '<div 
 // ---------------------------------------------------------------- menu & helpers
 function openMenu() {
   S('ui'); $('menu').classList.remove('hidden');
-  $('menuSheet').innerHTML = btn('m-bgm', HUAudio.on ? '♪ BGM・効果音をオフにする' : '♪ BGM・効果音をオンにする') + btn('m-reset', 'この週を最初からやり直す') + btn('m-close', '閉じる', true) +
+  $('menuSheet').innerHTML = btn('m-map', '🗺 3D路線図を見る') + btn('m-bgm', HUAudio.on ? '♪ BGM・効果音をオフにする' : '♪ BGM・効果音をオンにする') + btn('m-reset', 'この週を最初からやり直す') + btn('m-close', '閉じる', true) +
     '<p class="small">遅延・事故・混雑はすべてゲーム内の架空の出来事です。実在の運行情報とは関係ありません。駅名・路線名は実在のもの、所要時間・運賃・終電は概数です。BGM：シューベルト「軍隊行進曲」第1番（楽譜：Mutopia Project, Public Domain）をFM音源で合成。効果音：Kenney (CC0)。</p>';
-  const m = { 'm-bgm': () => { HUAudio.setBgm(!HUAudio.on); if (HUAudio.on) HUAudio.unlock(); renderBgmBtn(); closeMenu(); }, 'm-reset': () => { try { localStorage.removeItem(SAVE); } catch (e) {} closeMenu(); if (timer) { clearInterval(timer); timer = null; } G = null; ['hud', 'mapwrap', 'panel'].forEach(id => $(id).classList.add('hidden')); passScreen(); }, 'm-close': closeMenu };
+  const m = { 'm-map': () => { closeMenu(); openMap(); }, 'm-bgm': () => { HUAudio.setBgm(!HUAudio.on); if (HUAudio.on) HUAudio.unlock(); renderBgmBtn(); closeMenu(); }, 'm-reset': confirm3('m-reset', 'この週の進行は消えます', () => { try { localStorage.removeItem(SAVE); } catch (e) {} closeMenu(); if (timer) { clearInterval(timer); timer = null; } G = null; ['hud', 'scenewrap', 'mapwrap', 'panel'].forEach(id => $(id).classList.add('hidden')); HUScene.close(true); passScreen(); }), 'm-close': closeMenu };
   $('menuSheet').querySelectorAll('button[data-a]').forEach(b => b.onclick = () => m[b.dataset.a]());
 }
 function closeMenu() { $('menu').classList.add('hidden'); }
@@ -1788,7 +2164,8 @@ function createMap(container, world) {
       disGroup.children.forEach(c => { c.material.opacity = 0.55 + 0.4 * Math.abs(Math.sin(now / (c.userData.kind === 'suspend' ? 260 : 420))); });
       if (view.lastConn) { lastRing.visible = true; lastRing.position.copy(v3(view.lastConn.station, (stTop[view.lastConn.station] ?? 1) + 0.02)); lastRing.scale.setScalar(1 + 0.2 * Math.sin(now / 180)); } else lastRing.visible = false;
     }
-    camera.position.set(focus.x + distC * Math.cos(pitch) * Math.sin(yaw), focus.y + distC * Math.sin(pitch), focus.z + distC * Math.cos(pitch) * Math.cos(yaw));
+    const dc = distC * Math.max(1, Math.sqrt(1.4 / camera.aspect)); // portrait screens: step back so the network still fits
+    camera.position.set(focus.x + dc * Math.cos(pitch) * Math.sin(yaw), focus.y + dc * Math.sin(pitch), focus.z + dc * Math.cos(pitch) * Math.cos(yaw));
     camera.lookAt(focus);
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
