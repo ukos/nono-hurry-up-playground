@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0f1a">
-<meta name="hu-version" content="v0.3.2">
+<meta name="hu-version" content="v0.3.3">
 <title>HURRY UP!! ― Rush Hour Survival</title>
 <link rel="icon" href="assets/hurry-up-icon-32.png" sizes="32x32">
 <link rel="icon" href="assets/hurry-up-icon-192.png" sizes="192x192">
@@ -1619,7 +1619,7 @@ window.HUAudio = { unlock, setBgm, play, get on() { return A.bgmOn; }, get start
           R(c, '#efc09a', bx - 30, bed - 15, 6, 5); R(c, '#222', bx - 30, bed - 16, 6, 2);
         }
         if (fr % 8 < 4) { c.fillStyle = '#ffffff'; c.font = '8px sans-serif'; c.fillText('z', bx - 22, bed - 24 - (fr % 4)); }
-      } else person(c, rim ? rx + Math.round(rw * 0.46) : Math.round(W * 0.3), feet, 'front', 0, 0, false, true, true);
+      } else { PSCALE = 2.5; person(c, rim ? rx + Math.round(rw * 0.46) : Math.round(W * 0.3), feet, 'front', 0, 0, false, true, true); PSCALE = 1; } // room art scale: the mini sprite (20px) is shorter than the room's low table (~29px); 2.5x (~50px) matches the furniture
     }
   }
   function platformFg(c, W, H, feet, n, s, fr, art) {
@@ -1775,7 +1775,7 @@ window.HUAudio = { unlock, setBgm, play, get on() { return A.bgmOn; }, get start
   window.HUScene = { load, mount, update, event, busy: () => !!ev, close, levelOf, force: (x) => { forced = x; if (x) st = x; } }; // force: test hook
 })();
 </script>
-<script>window.HU_VERSION = "v0.3.2";/* HURRY UP!! UI controller (mobile portrait first). */
+<script>window.HU_VERSION = "v0.3.3";/* HURRY UP!! UI controller (mobile portrait first). */
 (function () {
 'use strict';
 const $ = (id) => document.getElementById(id);
