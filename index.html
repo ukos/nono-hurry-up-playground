@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0f1a">
-<meta name="hu-version" content="v0.3.3">
+<meta name="hu-version" content="v0.3.4">
 <title>HURRY UP!! ― Rush Hour Survival</title>
 <link rel="icon" href="assets/hurry-up-icon-32.png" sizes="32x32">
 <link rel="icon" href="assets/hurry-up-icon-192.png" sizes="192x192">
@@ -97,7 +97,10 @@ table.wk td.num, table.wk th.num { text-align:right; font-variant-numeric:tabula
 <div id="app">
   <div id="title">
     <img src="assets/hurry-up-logo.jpg" alt="HURRY UP!! ― Rush Hour Survival">
-    <button class="btn primary" id="startBtn">▶ スタート</button>
+    <button class="btn primary" id="btnNew">▶ はじめから</button>
+    <button class="btn primary" id="btnResume">▶ つづきから</button>
+    <button class="btn" id="btnWeek">新しい週を始める</button>
+    <p class="small" id="titleSave"></p>
   </div>
   <header id="hud" class="hidden">
     <div class="hrow">
@@ -1775,7 +1778,7 @@ window.HUAudio = { unlock, setBgm, play, get on() { return A.bgmOn; }, get start
   window.HUScene = { load, mount, update, event, busy: () => !!ev, close, levelOf, force: (x) => { forced = x; if (x) st = x; } }; // force: test hook
 })();
 </script>
-<script>window.HU_VERSION = "v0.3.3";/* HURRY UP!! UI controller (mobile portrait first). */
+<script>window.HU_VERSION = "v0.3.4";/* HURRY UP!! UI controller (mobile portrait first). */
 (function () {
 'use strict';
 const $ = (id) => document.getElementById(id);
@@ -1803,9 +1806,31 @@ const S = (n, o) => window.HUAudio && HUAudio.play(n, o);
 let armedAt = Infinity;
 function gate() { if (armedAt !== Infinity) return; HUAudio.unlock(); armedAt = performance.now() + 450; }
 document.addEventListener('touchend', gate, true); document.addEventListener('click', gate, true);
-$('startBtn').addEventListener('click', () => {
-  if (HUAudio.on && performance.now() < armedAt) { $('startBtn').textContent = '▶ スタート（もう一度タップ）'; return; }
-  S('ok'); $('title').classList.add('hidden'); boot();
+// Title entries: all three are always shown; つづきから is disabled when there is no save.
+// はじめから = issue a new pass (choose home/work again). つづきから = resume the saved week.
+// 新しい週を始める = a fresh week on the saved pass (triple-tap confirm; it discards the saved week), or pass issue when there is no save.
+let titleSaveStr = null, titleSaveInfo = null;
+try { titleSaveStr = localStorage.getItem(SAVE); } catch (e) {}
+if (titleSaveStr) { try { const o = JSON.parse(titleSaveStr); titleSaveInfo = { label: (o.night ? '金曜の夜' : HU.DAYNAME[o.week.day] + '曜日') + '（' + (o.cartName || '') + '）', cartId: o.cartId }; } catch (e) { titleSaveStr = null; titleSaveInfo = null; } }
+if (titleSaveInfo) $('titleSave').textContent = '保存された週があります：' + titleSaveInfo.label;
+else $('btnResume').disabled = true;
+function titleTap(btn, base, fn) {
+  if (HUAudio.on && performance.now() < armedAt) { btn.textContent = base + '（もう一度タップ）'; return; }
+  S('ok'); $('title').classList.add('hidden'); fn();
+}
+$('btnNew').addEventListener('click', () => titleTap($('btnNew'), '▶ はじめから', () => passScreen()));
+$('btnResume').addEventListener('click', () => { if (titleSaveStr) titleTap($('btnResume'), '▶ つづきから', () => resume(titleSaveStr)); });
+let weekTaps = 0;
+$('btnWeek').addEventListener('click', () => {
+  const b = $('btnWeek');
+  if (HUAudio.on && performance.now() < armedAt) { b.textContent = '新しい週を始める（もう一度タップ）'; return; }
+  if (!titleSaveInfo) { S('ok'); $('title').classList.add('hidden'); passScreen(); return; }
+  weekTaps++;
+  if (weekTaps < 3) { b.textContent = ['⚠ 本当に？ 保存された週は消えます（あと2回）', '⚠ もう一度確認します（あと1回）'][weekTaps - 1]; b.classList.add('warnbtn'); return; }
+  S('ok'); $('title').classList.add('hidden');
+  const c = CART.cartridges.find(x => x.id === titleSaveInfo.cartId);
+  try { localStorage.removeItem(SAVE); } catch (e) {}
+  if (c) newWeek(c); else passScreen();
 });
 $('bgmBtn').addEventListener('click', () => { HUAudio.setBgm(!HUAudio.on); if (HUAudio.on) HUAudio.unlock(); renderBgmBtn(); });
 function renderBgmBtn() { $('bgmBtn').textContent = HUAudio.on ? '♪' : '♪̸'; $('bgmBtn').style.opacity = HUAudio.on ? 1 : 0.5; }
@@ -1818,16 +1843,7 @@ function confirm3(a, warn, done) {
   return () => { const b = document.querySelector('button[data-a="' + a + '"]'); if (n >= 3) return done(); if (b) { b.textContent = '⚠ ' + msgs[n]; b.classList.add('warnbtn'); } n++; };
 }
 
-// ---------------------------------------------------------------- boot / pass issue
-function boot() {
-  let saved = null; try { saved = localStorage.getItem(SAVE); } catch (e) {}
-  if (saved) {
-    let info = ''; try { const o = JSON.parse(saved); info = (o.night ? '金曜の夜' : HU.DAYNAME[o.week.day] + '曜日') + '（' + (o.cartName || '') + '）'; } catch (e) {}
-    screen('<h2>おかえりなさい</h2><p class="small">保存された週があります：' + esc(info) + '</p>' +
-      btn('resume', '▶ 続きから', true) + btn('new', '新しい週を始める'),
-      { resume: () => resume(saved), new: confirm3('new', '保存された週は消えます', () => { try { localStorage.removeItem(SAVE); } catch (e) {} passScreen(); }) });
-  } else passScreen();
-}
+// ---------------------------------------------------------------- pass issue
 function passScreen(sel) {
   const all = CART.cartridges.filter(c => c.status === 'playable');
   const homes = [], works = [];
