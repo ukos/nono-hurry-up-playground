@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0f1a">
-<meta name="hu-version" content="v0.3.7">
+<meta name="hu-version" content="v0.3.8">
 <title>HURRY UP!! ― Rush Hour Survival</title>
 <link rel="icon" href="assets/hurry-up-icon-32.png" sizes="32x32">
 <link rel="icon" href="assets/hurry-up-icon-192.png" sizes="192x192">
@@ -1540,7 +1540,7 @@ window.HUAudio = { unlock, setBgm, play, get on() { return A.bgmOn; }, get start
     if (['eve', 'eveItems'].includes(G.phase)) return { k: 'room', night: true, cap: '前夜・自宅' };
     if (G.phase === 'morning') return { k: 'room', cap: '朝・自宅' };
     if (G.phase === 'absent' || G.phase === 'unwell' && !G.trip) return { k: 'sick', cap: '体調不良で休む' };
-    if (G.phase === 'theEnd') return { k: 'walk', night: true, still: true, dark: true, cap: at.name ? at.name + '・終電後' : '終電後' };
+    if (G.phase === 'theEnd') return { k: 'walk', night, still: true, dark: night, cap: at.name ? at.name + (night ? '・終電後' : '・遅刻確定') : (night ? '終電後' : '遅刻確定') }; // THE END is the missed last train only at night; in the morning it is certain lateness, so the scene follows the actual time of day
     const tr = G.trip;
     if (G.phase === 'moving' && tr) {
       if (tr.mode === 'ride' || tr.mode === 'bus') {
@@ -1785,7 +1785,7 @@ window.HUAudio = { unlock, setBgm, play, get on() { return A.bgmOn; }, get start
   window.HUScene = { load, mount, update, event, busy: () => !!ev, close, levelOf, force: (x) => { forced = x; if (x) st = x; } }; // force: test hook
 })();
 </script>
-<script>window.HU_VERSION = "v0.3.7";/* HURRY UP!! UI controller (mobile portrait first). */
+<script>window.HU_VERSION = "v0.3.8";/* HURRY UP!! UI controller (mobile portrait first). */
 (function () {
 'use strict';
 const $ = (id) => document.getElementById(id);
