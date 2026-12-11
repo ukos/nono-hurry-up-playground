@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0f1a">
-<meta name="hu-version" content="v0.3.6">
+<meta name="hu-version" content="v0.3.7">
 <title>HURRY UP!! ― Rush Hour Survival</title>
 <link rel="icon" href="assets/hurry-up-icon-32.png" sizes="32x32">
 <link rel="icon" href="assets/hurry-up-icon-192.png" sizes="192x192">
@@ -1531,6 +1531,8 @@ window.HUAudio = { unlock, setBgm, play, get on() { return A.bgmOn; }, get start
 
   // ------------------------------------------------------------------ the top band
   let band = null, bctx = null, off = 0, lastT = 0, raf = 0, st = { k: 'room' }, capEl = null;
+  // a station counts as an underground platform when every rail line serving it runs below ground (layer subway/deep)
+  const subAt = (W, node) => { const ls = (W.linesAt[node] || []).map(id => W.lines[id]).filter(L => L && L.kind !== 'bus'); return ls.length > 0 && ls.every(L => L.layer && L.layer !== 'surface'); };
   function stateOf(G) {
     if (!G) return { k: 'room' };
     const W = G.W, night = !!G.night || G.t >= 18 * 60 || ['eve', 'eveItems'].includes(G.phase);
@@ -1552,10 +1554,10 @@ window.HUAudio = { unlock, setBgm, play, get on() { return A.bgmOn; }, get start
       if (tr.mode === 'taxi') return { k: 'taxi', night, cap: 'タクシー' };
       if (tr.mode === 'walk') return { k: 'walk', night, tired: tr.long, cap: tr.long ? '歩いて帰る' : '歩く' };
       if (tr.mode === 'spot') return { k: 'walk', night: true, still: true, cap: tr.spot.name };
-      if (tr.mode === 'wait') return { k: 'platform', night, still: true, cap: '様子を見る' };
+      if (tr.mode === 'wait') return { k: 'platform', night, still: true, sub: subAt(W, G.pos.node), cap: '様子を見る' };
     }
     if (G.pos.node === G.cart.home.node) return { k: 'room', night, cap: '自宅' };
-    if (at.kind === 'station' || (W.linesAt[G.pos.node] || []).length) return { k: 'platform', night, still: true, empty: true, cap: at.name || '' };
+    if (at.kind === 'station' || (W.linesAt[G.pos.node] || []).length) return { k: 'platform', night, still: true, empty: true, sub: subAt(W, G.pos.node), cap: at.name || '' };
     return { k: 'walk', night, still: true, cap: at.name || '' };
   }
   function tint(c, W, H, a) { c.fillStyle = 'rgba(10,14,50,' + a + ')'; c.fillRect(0, 0, W, H); }
@@ -1755,8 +1757,10 @@ window.HUAudio = { unlock, setBgm, play, get on() { return A.bgmOn; }, get start
       R(c, '#c9b98a', 0, EH - 24, EW, 24); R(c, bus ? '#3a8a5a' : '#3d6fb8', 0, EH - 44, EW, 14);
     }
     // seated: the bench fills up first
+    // interior scale: at 1x the people read as dwarfs under the car ceiling (in the 144px art the bench top is ~y80 and the straps hang to ~y50), so the inside view draws everyone larger, nearer rows larger still
     const slots = 7, seated = Math.min(slots, Math.max(1, Math.round(n * 0.6)));
     const order = [3, 1, 5, 0, 6, 2, 4];
+    PSCALE = 1.2;
     for (let j = 0; j < seated; j++) { const i = order[j]; person(c, L.seat[0] + 9 + i * (L.seat[1] - L.seat[0] - 18) / (slots - 1), L.seatY, 'sit', 0, i + 3); }
     // standing rows, back to front; at 200%+ they overlap and sway
     const standing = Math.max(0, n - seated);
@@ -1764,6 +1768,7 @@ window.HUAudio = { unlock, setBgm, play, get on() { return A.bgmOn; }, get start
     const per = Math.ceil(standing / rows);
     for (let r = 0; r < rows; r++) {
       const cnt = Math.min(per, standing - r * per); if (cnt <= 0) continue;
+      PSCALE = [1.3, 1.45, 1.6][3 - rows + r];
       for (let k = 0; k < cnt; k++) {
         const i = r * per + k;
         const sway = ev.crowd >= 200 ? ((fr + i) % 4 < 2 ? 1 : 0) : 0;
@@ -1771,7 +1776,7 @@ window.HUAudio = { unlock, setBgm, play, get on() { return A.bgmOn; }, get start
         person(c, x, L.rows[3 - rows + r] || L.rows[L.rows.length - 1], 'front', 0, i + 1);
       }
     }
-    person(c, EW / 2 + (ev.crowd >= 200 ? (fr % 4 < 2 ? 1 : -1) : 0), EH, 'front', 0, 0, false, true);
+    PSCALE = 1.7; person(c, EW / 2 + (ev.crowd >= 200 ? (fr % 4 < 2 ? 1 : -1) : 0), EH, 'front', 0, 0, false, true); PSCALE = 1;
     if (ev.crowd >= 200) { for (let i = 0; i < 4; i++) R(c, '#9ad0ff', EW / 2 - 8 + i * 5, EH - 38 + ((fr + i) % 3), 1, 2); }
   }
   function close(silent) {
@@ -1780,7 +1785,7 @@ window.HUAudio = { unlock, setBgm, play, get on() { return A.bgmOn; }, get start
   window.HUScene = { load, mount, update, event, busy: () => !!ev, close, levelOf, force: (x) => { forced = x; if (x) st = x; } }; // force: test hook
 })();
 </script>
-<script>window.HU_VERSION = "v0.3.6";/* HURRY UP!! UI controller (mobile portrait first). */
+<script>window.HU_VERSION = "v0.3.7";/* HURRY UP!! UI controller (mobile portrait first). */
 (function () {
 'use strict';
 const $ = (id) => document.getElementById(id);
